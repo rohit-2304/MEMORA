@@ -63,7 +63,7 @@ User Prompt
    │
    ├──► 1. POST /v1/memories/search        ──► Retrieve top-K memories + compact memory_context
    │
-   ├──► 2. POST /v1/demo/groq-chat         ──► Send prompt + memory_context to Groq (qwen/qwen3-32b)
+   ├──► 2. POST /v1/demo/groq-chat         ──► Send prompt + memory_context to Groq (qwen/qwen3.8-27b)
    │
    ├──► 3. POST /v1/interactions           ──► Extract & insert new pending memories
    │
@@ -203,11 +203,11 @@ Edit `.env` to enable live **Groq Qwen** chat responses in `/ui` (optional—the
 
 ```env
 GROQ_API_KEY=gsk_your_groq_api_key
-GROQ_CHAT_MODEL=qwen/qwen3-32b
+GROQ_CHAT_MODEL=qwen/qwen3.8-27b
 
 # Extraction mode: "auto", "semantic_lightweight", or "llm"
 EXTRACTION_MODE=auto
-LLM_MODEL=llama-3.1-8b-instant
+LLM_MODEL=openai/gpt-oss-20b
 ```
 
 ### 4. (Optional) Seed Synthetic Demo Data
@@ -236,7 +236,7 @@ Open in your browser:
 ### Option A — Interactive ChatGPT-like UI (`/ui`)
 
 1. Open `http://127.0.0.1:8000/ui`.
-2. Verify `GROQ_API_KEY` is in `.env` (or paste a temporary session key into the **Groq API Key** field in the top bar; model defaults to `qwen/qwen3-32b`).
+2. Verify `GROQ_API_KEY` is in `.env` (or paste a temporary session key into the **Groq API Key** field in the top bar; model defaults to `qwen/qwen3.8-27b`).
 3. Click **1. Seed profile message** and hit **Send**:
    - The right **Turn Trace** panel shows the extracted memories (`FACT`, `PREFERENCE`, etc.) persisted with `status = pending`.
 4. Click **3. Query memories** and hit **Send**:

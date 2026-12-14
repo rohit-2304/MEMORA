@@ -49,13 +49,13 @@ class Settings(BaseSettings):
     )
     llm_api_key: str = Field(default="", alias="LLM_API_KEY")
     llm_base_url: str = Field(default="https://api.groq.com/openai/v1", alias="LLM_BASE_URL")
-    llm_model: str = Field(default="llama-3.1-8b-instant", alias="LLM_MODEL")
+    llm_model: str = Field(default="openai/gpt-oss-20b", alias="LLM_MODEL")
     llm_timeout_seconds: float = Field(default=20.0, gt=0.0, alias="LLM_TIMEOUT_SECONDS")
 
     # Optional Groq Qwen demo chat
     groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
     groq_base_url: str = Field(default="https://api.groq.com/openai/v1", alias="GROQ_BASE_URL")
-    groq_chat_model: str = Field(default="qwen/qwen3-32b", alias="GROQ_CHAT_MODEL")
+    groq_chat_model: str = Field(default="qwen/qwen3.8-27b", alias="GROQ_CHAT_MODEL")
 
     def ensure_storage_dirs(self) -> None:
         """Create parent directories for local persistence if missing."""
