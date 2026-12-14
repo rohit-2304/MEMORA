@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memory Layer Demo Chat (Groq Qwen + Semantic Memory)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --user-bg: #1d4ed8;
+      --bot-bg: #1e293b;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --panel: #ffffff;
+        --panel-alt: #f1f5f9;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0284c7;
+        --accent-strong: #0369a1;
+        --user-bg: #0284c7;
+        --bot-bg: #f1f5f9;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .header-links {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .header-links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 0.35rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .config-bar {
+      background: var(--panel-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 0.6rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: flex-end;
+      font-size: 0.85rem;
+    }
+
+    .field-inline {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .field-inline label {
+      font-weight: 600;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .field-inline input,
+    .field-inline select {
+      font: inherit;
+      font-size: 0.875rem;
+      padding: 0.35rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel);
+      color: var(--text);
+      min-height: 34px;
+    }
+
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+      min-height: 0;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-height: 70vh;
+    }
+
+    .starter-bar {
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+      background: var(--panel-alt);
+    }
+
+    .starter-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 0.4rem 0.7rem;
+      font-size: 0.85rem;
+    }
+
+    button.primary {
+      background: var(--accent-strong);
+      color: #ffffff;
+      border-color: var(--accent-strong);
+      font-weight: 600;
+    }
+
+    button.chip {
+      font-size: 0.78rem;
+      padding: 0.28rem 0.55rem;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 0.75rem 0.95rem;
+      border-radius: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border: 1px solid var(--border);
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-bg);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--bot-bg);
+    }
+
+    .msg-meta {
+      font-size: 0.72rem;
+      opacity: 0.8;
+      margin-bottom: 0.25rem;
+      font-weight: 600;
+    }
+
+    .composer {
+      border-top: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .composer-row {
+      display: flex;
+      gap: 0.6rem;
+      align-items: flex-end;
+    }
+
+    .composer textarea {
+      flex: 1;
+      font: inherit;
+      font-size: max(1rem, 1em);
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      resize: vertical;
+      min-height: 52px;
+      max-height: 160px;
+    }
+
+    .composer button[type="submit"] {
+      min-height: 48px;
+      padding: 0.6rem 1.1rem;
+    }
+
+    .status-line {
+      font-size: 0.78rem;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+
+    aside {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-alt);
+      min-height: 40vh;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      padding: 0.4rem 0.6rem;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .tabs button[aria-selected="true"] {
+      background: var(--accent-strong);
+      color: #ffffff;
+      border-color: var(--accent-strong);
+    }
+
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 0.5rem 0;
+      font-size: 0.92rem;
+    }
+
+    .mem-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.55rem 0.65rem;
+      margin-bottom: 0.5rem;
+      background: var(--panel-alt);
+      font-size: 0.84rem;
+    }
+
+    .mem-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.35rem;
+      font-size: 0.72rem;
+    }
+
+    .badge {
+      padding: 0.12rem 0.42rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      font-weight: 600;
+    }
+
+    .badge.pending {
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .mem-actions {
+      display: flex;
+      gap: 0.4rem;
+      margin-top: 0.45rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .mem-actions button {
+      font-size: 0.76rem;
+      padding: 0.25rem 0.5rem;
+    }
+
+    .feedback-note {
+      font-size: 0.75rem;
+      color: var(--good);
+      font-weight: 600;
+    }
+
+    .empty-hint {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Memory Layer + Groq Qwen Demo</h1>
+      <span class="subtitle">Retrieve &rarr; Generate (Qwen) &rarr; Extract &rarr; Feedback</span>
+    </div>
+    <nav class="header-links" aria-label="Developer tools">
+      <a href="/docs" target="_blank" rel="noopener">Swagger API Docs (/docs)</a>
+      <a href="/health" target="_blank" rel="noopener">Health (/health)</a>
+    </nav>
+  </header>
+
+  <section class="config-bar" aria-label="Pipeline settings">
+    <div class="field-inline">
+      <label for="conv-id">Conversation ID</label>
+      <input id="conv-id" name="conversation_id" type="text" value="demo_conv_001" autocorrect="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="field-inline">
+      <label for="groq-model">Groq Qwen Model</label>
+      <input id="groq-model" name="groq_model" type="text" value="qwen/qwen3-32b" autocorrect="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="field-inline">
+      <label for="groq-key">Groq API Key (optional if in .env)</label>
+      <input id="groq-key" name="groq_api_key" type="password" placeholder="gsk_... (session only)" autocomplete="off">
+    </div>
+    <div class="field-inline">
+      <label for="alpha-val">Alpha (&alpha;)</label>
+      <input id="alpha-val" name="alpha" type="number" min="0" max="1" step="0.1" value="0.8" style="width: 72px;">
+    </div>
+    <div class="field-inline">
+      <label for="beta-val">Beta (&beta;)</label>
+      <input id="beta-val" name="beta" type="number" min="0" max="1" step="0.1" value="0.2" style="width: 72px;">
+    </div>
+    <div class="field-inline">
+      <label for="topk-val">Top K</label>
+      <input id="topk-val" name="top_k" type="number" min="1" max="20" step="1" value="5" style="width: 68px;">
+    </div>
+  </section>
+
+  <div class="layout">
+    <main>
+      <div class="starter-bar">
+        <span class="starter-label">Demo prompts:</span>
+        <button type="button" class="chip starter-btn" data-prompt="I am a third-year IT engineering student. I am interested in machine learning systems and I prefer Python for ML projects.">1. Seed profile message</button>
+        <button type="button" class="chip starter-btn" data-prompt="My goal is to build a fast local memory middleware for LLM agents using FastAPI and ChromaDB.">2. Add project goal</button>
+        <button type="button" class="chip starter-btn" data-prompt="What are my technical interests and which programming language should I use for my AI project?">3. Query memories</button>
+      </div>
+
+      <div id="chat-log" class="chat-log" aria-live="polite">
+        <div class="msg assistant">
+          <div class="msg-meta">System</div>
+          <div>Send a message below. On every turn this UI calls:
+1) POST /v1/memories/search (retrieve relevant memories with &alpha;/&beta; ranking)
+2) POST /v1/demo/groq-chat (send your message + memory context to Groq Qwen)
+3) POST /v1/interactions (extract &amp; store new pending memories)
+Use the Feedback buttons in the right panel to boost useful memories and re-run a query!</div>
+        </div>
+      </div>
+
+      <form id="chat-form" class="composer">
+        <label for="user-input">Message</label>
+        <div class="composer-row">
+          <textarea id="user-input" name="user_message" placeholder="Tell the assistant about yourself or ask a question..." required></textarea>
+          <button id="send-btn" type="submit" class="primary">Send</button>
+        </div>
+        <div id="status-line" class="status-line" role="status" aria-live="polite"></div>
+      </form>
+    </main>
+
+    <aside aria-label="Memory Middleware Inspector">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-trace" aria-selected="true">Turn Trace</button>
+        <button type="button" role="tab" id="tab-all" aria-selected="false">All Memories</button>
+        <button type="button" role="tab" id="tab-hierarchy" aria-selected="false">Hierarchy</button>
+        <button type="button" role="tab" id="tab-maintenance" aria-selected="false">Consolidation</button>
+      </div>
+
+      <div id="inspector-body" class="inspector-body">
+        <div class="card">
+          <h2>Retrieved Memories (Module 4)</h2>
+          <p class="empty-hint">No query executed yet. Send a chat message to view ranked memories.</p>
+        </div>
+        <div class="card">
+          <h2>Newly Extracted Memories (Modules 1 &amp; 2)</h2>
+          <p class="empty-hint">Extracted memories from your conversation appear here immediately in <code>pending</code> status.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const chatLog = document.getElementById("chat-log");
+    const chatForm = document.getElementById("chat-form");
+    const userInput = document.getElementById("user-input");
+    const sendBtn = document.getElementById("send-btn");
+    const statusLine = document.getElementById("status-line");
+    const inspectorBody = document.getElementById("inspector-body");
+
+    const convIdInput = document.getElementById("conv-id");
+    const groqModelInput = document.getElementById("groq-model");
+    const groqKeyInput = document.getElementById("groq-key");
+    const alphaInput = document.getElementById("alpha-val");
+    const betaInput = document.getElementById("beta-val");
+    const topKInput = document.getElementById("topk-val");
+
+    const tabButtons = {
+      trace: document.getElementById("tab-trace"),
+      all: document.getElementById("tab-all"),
+      hierarchy: document.getElementById("tab-hierarchy"),
+      maintenance: document.getElementById("tab-maintenance"),
+    };
+
+    const chatHistory = [];
+    let lastTrace = { searchResp: null, interactResp: null, chatResp: null };
+    let activeTab = "trace";
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+
+    function appendMessage(role, metaText, bodyText) {
+      const box = el("div", `msg ${role}`);
+      const meta = el("div", "msg-meta", metaText);
+      const body = el("div", "", bodyText);
+      box.appendChild(meta);
+      box.appendChild(body);
+      chatLog.appendChild(box);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function setActiveTab(tabName) {
+      activeTab = tabName;
+      Object.entries(tabButtons).forEach(([key, btn]) => {
+        btn.setAttribute("aria-selected", key === tabName ? "true" : "false");
+      });
+      renderInspector();
+    }
+
+    Object.entries(tabButtons).forEach(([key, btn]) => {
+      btn.addEventListener("click", () => setActiveTab(key));
+    });
+
+    document.querySelectorAll(".starter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        userInput.value = btn.dataset.prompt || "";
+        userInput.focus();
+      });
+    });
+
+    userInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        chatForm.requestSubmit();
+      }
+    });
+
+    async function renderInspector() {
+      inspectorBody.replaceChildren();
+      if (activeTab === "trace") {
+        renderTraceTab();
+      } else if (activeTab === "all") {
+        await renderAllMemoriesTab();
+      } else if (activeTab === "hierarchy") {
+        await renderHierarchyTab();
+      } else if (activeTab === "maintenance") {
+        await renderMaintenanceTab();
+      }
+    }
+
+    function renderTraceTab() {
+      const { searchResp, interactResp, chatResp } = lastTrace;
+
+      const retrievedCard = el("div", "card");
+      retrievedCard.appendChild(el("h2", "", "Retrieved Memories (Module 4)"));
+      if (!searchResp) {
+        retrievedCard.appendChild(el("p", "empty-hint", "No query executed yet."));
+      } else {
+        retrievedCard.appendChild(
+          el(
+            "p",
+            "empty-hint",
+            `Mode: ${searchResp.ranking_mode} | Latency: ${searchResp.retrieval_latency_ms} ms | Results: ${searchResp.total_results}`
+          )
+        );
+        if (searchResp.results.length === 0) {
+          retrievedCard.appendChild(el("p", "empty-hint", "No matching memories stored yet."));
+        } else {
+          searchResp.results.forEach((item) => {
+            const box = el("div", "mem-item");
+            const badges = el("div", "mem-badges");
+            badges.appendChild(el("span", "badge", item.memory_type));
+            badges.appendChild(el("span", "badge", `${item.topic_name} > ${item.subtopic_name}`));
+            badges.appendChild(el("span", `badge ${item.status === "pending" ? "pending" : ""}`, item.status));
+            badges.appendChild(el("span", "badge", `sim=${item.semantic_similarity.toFixed(3)}`));
+            badges.appendChild(el("span", "badge", `util=${item.utility_weight.toFixed(3)}`));
+            badges.appendChild(el("span", "badge", `score=${item.final_score.toFixed(3)}`));
+            box.appendChild(badges);
+            box.appendChild(el("div", "", item.content));
+
+            const actions = el("div", "mem-actions");
+            const note = el("span", "feedback-note", "");
+            const upBtn = el("button", "", "Useful (+)");
+            upBtn.type = "button";
+            const downBtn = el("button", "", "Unhelpful (-)");
+            downBtn.type = "button";
+
+            const sendFeedback = async (useful) => {
+              upBtn.disabled = true;
+              downBtn.disabled = true;
+              try {
+                const res = await fetch(`/v1/memories/${encodeURIComponent(item.memory_id)}/feedback`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ useful, query: searchResp.query }),
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const fb = await res.json();
+                item.utility_weight = fb.new_utility_weight;
+                note.textContent = `Updated utility: ${fb.old_utility_weight} -> ${fb.new_utility_weight} (Topic: ${fb.topic_utility_weight})`;
+              } catch (err) {
+                note.textContent = `Feedback failed: ${err.message}`;
+              } finally {
+                upBtn.disabled = false;
+                downBtn.disabled = false;
+              }
+            };
+
+            upBtn.addEventListener("click", () => sendFeedback(true));
+            downBtn.addEventListener("click", () => sendFeedback(false));
+            actions.appendChild(upBtn);
+            actions.appendChild(downBtn);
+            actions.appendChild(note);
+            box.appendChild(actions);
+            retrievedCard.appendChild(box);
+          });
+        }
+      }
+      inspectorBody.appendChild(retrievedCard);
+
+      const extractedCard = el("div", "card");
+      extractedCard.appendChild(el("h2", "", "Extracted & Inserted (Modules 1 & 2)"));
+      if (!interactResp) {
+        extractedCard.appendChild(el("p", "empty-hint", "No interaction ingested yet."));
+      } else {
+        extractedCard.appendChild(
+          el(
+            "p",
+            "empty-hint",
+            `Extractor: ${interactResp.extractor_used} | Inserted: ${interactResp.inserted_count} | Latency: ${interactResp.insertion_latency_ms} ms`
+          )
+        );
+        if (interactResp.extracted_memories.length === 0) {
+          extractedCard.appendChild(el("p", "empty-hint", "No new durable memories extracted from this turn."));
+        } else {
+          interactResp.extracted_memories.forEach((mem, idx) => {
+            const box = el("div", "mem-item");
+            const badges = el("div", "mem-badges");
+            badges.appendChild(el("span", "badge", mem.memory_type));
+            badges.appendChild(el("span", "badge", `${mem.topic} > ${mem.subtopic}`));
+            badges.appendChild(el("span", "badge pending", "pending"));
+            if (interactResp.memory_ids[idx]) {
+              badges.appendChild(el("span", "badge", interactResp.memory_ids[idx]));
+            }
+            box.appendChild(badges);
+            box.appendChild(el("div", "", mem.content));
+            extractedCard.appendChild(box);
+          });
+        }
+      }
+      inspectorBody.appendChild(extractedCard);
+
+      if (chatResp) {
+        const llmCard = el("div", "card");
+        llmCard.appendChild(el("h2", "", "LLM Call Summary"));
+        llmCard.appendChild(
+          el(
+            "p",
+            "empty-hint",
+            `Provider: ${chatResp.provider} | Model: ${chatResp.model_used} | Latency: ${chatResp.latency_ms} ms`
+          )
+        );
+        if (chatResp.warning) {
+          llmCard.appendChild(el("p", "empty-hint", chatResp.warning));
+        }
+        inspectorBody.appendChild(llmCard);
+      }
+    }
+
+    async function renderAllMemoriesTab() {
+      const card = el("div", "card");
+      card.appendChild(el("h2", "", "All Persisted Memories"));
+      try {
+        const res = await fetch("/v1/memories");
+        const data = await res.json();
+        card.appendChild(el("p", "empty-hint", `Total stored: ${data.total}`));
+        data.memories.forEach((m) => {
+          const box = el("div", "mem-item");
+          const badges = el("div", "mem-badges");
+          badges.appendChild(el("span", "badge", m.memory_id));
+          badges.appendChild(el("span", "badge", m.memory_type));
+          badges.appendChild(el("span", "badge", `${m.topic_name} > ${m.subtopic_name}`));
+          badges.appendChild(el("span", `badge ${m.status === "pending" ? "pending" : ""}`, m.status));
+          badges.appendChild(el("span", "badge", `util=${Number(m.utility_weight).toFixed(3)}`));
+          box.appendChild(badges);
+          box.appendChild(el("div", "", m.content));
+          card.appendChild(box);
+        });
+      } catch (err) {
+        card.appendChild(el("p", "empty-hint", `Error loading memories: ${err.message}`));
+      }
+      inspectorBody.appendChild(card);
+    }
+
+    async function renderHierarchyTab() {
+      const card = el("div", "card");
+      card.appendChild(el("h2", "", "Topic -> Subtopic Hierarchy"));
+      try {
+        const res = await fetch("/v1/hierarchy");
+        const data = await res.json();
+        card.appendChild(
+          el("p", "empty-hint", `Topics: ${data.total_topics} | Subtopics: ${data.total_subtopics}`)
+        );
+        data.hierarchy.forEach((node) => {
+          const box = el("div", "mem-item");
+          box.appendChild(
+            el(
+              "div",
+              "",
+              `${node.topic.topic_name} (id=${node.topic.topic_id}, utility=${node.topic.utility_weight.toFixed(3)}, count=${node.topic.memory_count})`
+            )
+          );
+          node.subtopics.forEach((sub) => {
+            const subLine = el(
+              "div",
+              "empty-hint",
+              `  └─ ${sub.subtopic_name} (utility=${sub.utility_weight.toFixed(3)}, count=${sub.memory_count})`
+            );
+            box.appendChild(subLine);
+          });
+          card.appendChild(box);
+        });
+      } catch (err) {
+        card.appendChild(el("p", "empty-hint", `Error loading hierarchy: ${err.message}`));
+      }
+      inspectorBody.appendChild(card);
+    }
+
+    async function renderMaintenanceTab() {
+      const card = el("div", "card");
+      card.appendChild(el("h2", "", "Consolidation Inspection (Module 5 Ext.)"));
+      try {
+        const res = await fetch("/v1/maintenance/consolidate", { method: "POST" });
+        const data = await res.json();
+        card.appendChild(el("p", "empty-hint", data.message));
+        card.appendChild(el("p", "empty-hint", `Pending memories: ${data.pending_count}`));
+        const pre = el("pre", "", JSON.stringify(data, null, 2));
+        pre.style.overflowX = "auto";
+        pre.style.fontSize = "0.75rem";
+        card.appendChild(pre);
+      } catch (err) {
+        card.appendChild(el("p", "empty-hint", `Error inspecting consolidation: ${err.message}`));
+      }
+      inspectorBody.appendChild(card);
+    }
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const message = userInput.value.trim();
+      if (!message) return;
+
+      sendBtn.disabled = true;
+      statusLine.textContent = "Step 1/3: Searching relevant memories...";
+      appendMessage("user", "You", message);
+      userInput.value = "";
+
+      const conversationId = convIdInput.value.trim() || "demo_conv_001";
+      const alpha = Number(alphaInput.value || 0.8);
+      const beta = Number(betaInput.value || 0.2);
+      const topK = Number(topKInput.value || 5);
+      const model = groqModelInput.value.trim() || "qwen/qwen3-32b";
+      const groqApiKey = groqKeyInput.value.trim() || null;
+
+      try {
+        // 1. Retrieve relevant memories via Memory Layer API
+        const searchRes = await fetch("/v1/memories/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: message, top_k: topK, alpha, beta }),
+        });
+        if (!searchRes.ok) throw new Error(`Search failed: HTTP ${searchRes.status}`);
+        const searchResp = await searchRes.json();
+
+        // 2. Call Groq Qwen with retrieved memory_context
+        statusLine.textContent = `Step 2/3: Generating reply via Groq (${model})...`;
+        const chatRes = await fetch("/v1/demo/groq-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_message: message,
+            memory_context: searchResp.memory_context,
+            history: chatHistory.slice(-8),
+            model,
+            groq_api_key: groqApiKey,
+          }),
+        });
+        if (!chatRes.ok) {
+          const errBody = await chatRes.json().catch(() => ({}));
+          throw new Error(errBody.detail || `Groq chat failed: HTTP ${chatRes.status}`);
+        }
+        const chatResp = await chatRes.json();
+
+        appendMessage(
+          "assistant",
+          `Assistant (${chatResp.model_used} · ${chatResp.latency_ms} ms)`,
+          chatResp.reply
+        );
+        chatHistory.push({ role: "user", content: message });
+        chatHistory.push({ role: "assistant", content: chatResp.reply });
+
+        // 3. Extract and store new pending memories via /v1/interactions
+        statusLine.textContent = "Step 3/3: Extracting & storing memories...";
+        const interactRes = await fetch("/v1/interactions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_message: message,
+            assistant_response: chatResp.reply,
+            conversation_id: conversationId,
+          }),
+        });
+        if (!interactRes.ok) throw new Error(`Interaction ingest failed: HTTP ${interactRes.status}`);
+        const interactResp = await interactRes.json();
+
+        lastTrace = { searchResp, interactResp, chatResp };
+        setActiveTab("trace");
+        statusLine.textContent = `Done. Retrieved ${searchResp.total_results}, extracted ${interactResp.inserted_count} new memories.`;
+      } catch (err) {
+        appendMessage("assistant", "Error", err.message);
+        statusLine.textContent = `Error: ${err.message}`;
+      } finally {
+        sendBtn.disabled = false;
+        userInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>
