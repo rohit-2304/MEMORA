@@ -33,6 +33,7 @@ class ExtractionResult:
 
     candidates: list[CandidateMemory]
     extractor_used: str
+    fallback_reason: Optional[str] = None
 
 
 class _LLMCandidateEnvelope(BaseModel):
@@ -229,6 +230,9 @@ class SemanticLightweightExtractor(MemoryExtractor):
             (r"^I\s+dislike\b", "User dislikes"),
             (r"^I\s+hate\b", "User dislikes"),
             (r"^I\s+enjoy\b", "User enjoys"),
+            (r"^I\s+also\s+use\b", "User also uses"),
+            (r"^I\s+also\s+know\b", "User also knows"),
+            (r"^I\s+also\s+prefer\b", "User also prefers"),
             (r"^I\s+use\b", "User uses"),
             (r"^I\s+know\b", "User knows"),
             (r"^I\s+want\b", "User wants"),
@@ -271,7 +275,7 @@ class SemanticLightweightExtractor(MemoryExtractor):
         elif re.search(r"\b(like|love|enjoy|dislike)\b", lower):
             scores[MemoryType.PREFERENCE] += 0.35
         if re.search(r"\b(decided|chose|selected|agreed|will use|switching to)\b", lower):
-            scores[MemoryType.DECISION] += 0.35
+            scores[MemoryType.DECISION] += 0.50
         if re.search(r"\b(goal|want to|plan to|aim|hoping to|target|preparing for)\b", lower):
             scores[MemoryType.GOAL] += 0.35
         if re.search(
@@ -380,11 +384,21 @@ class LLMJsonMemoryExtractor(MemoryExtractor):
 
     @staticmethod
     def _parse_json_payload(raw_text: str) -> dict:
-        # Strip optional Qwen <think>...</think> reasoning or markdown code fences
+        # Strip optional <think>...</think> reasoning or markdown code fences
         cleaned = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()
-        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.IGNORECASE).strip()
+        fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", cleaned, flags=re.IGNORECASE)
+        if fence_match:
+            cleaned = fence_match.group(1).strip()
 
-        obj = json.loads(cleaned)
+        try:
+            obj = json.loads(cleaned)
+        except json.JSONDecodeError:
+            # Recover JSON object/array if wrapped in brief conversational prose
+            obj_match = re.search(r"(\{[\s\S]*\}|\[[\s\S]*\])", cleaned)
+            if not obj_match:
+                raise
+            obj = json.loads(obj_match.group(1))
+
         if isinstance(obj, list):
             return {"memories": obj}
         if isinstance(obj, dict) and "memories" in obj:
@@ -412,6 +426,7 @@ class HybridMemoryExtractor:
             and self.mode in {"auto", "llm"}
         )
 
+        fallback_reason: Optional[str] = None
         if use_llm and self.llm_extractor is not None:
             try:
                 candidates = self.llm_extractor.extract(conversation)
@@ -425,12 +440,25 @@ class HybridMemoryExtractor:
                     candidates=candidates,
                     extractor_used=f"{self.llm_extractor.name}:{self.llm_extractor.model}",
                 )
+            except httpx.HTTPStatusError as exc:
+                body_snippet = exc.response.text[:250].replace("\n", " ") if exc.response is not None else ""
+                fallback_reason = f"{exc} | {body_snippet}".strip(" |")
+                logger.warning(
+                    "LLM extraction failed (%s); falling back to '%s'.",
+                    fallback_reason,
+                    self.fallback_extractor.name,
+                )
             except (httpx.HTTPError, json.JSONDecodeError, ValidationError, ValueError, KeyError) as exc:
+                fallback_reason = str(exc)
                 logger.warning(
                     "LLM extraction failed (%s); falling back to '%s'.",
                     exc,
                     self.fallback_extractor.name,
                 )
+        elif self.mode == "semantic_lightweight":
+            fallback_reason = "EXTRACTION_MODE=semantic_lightweight"
+        elif self.llm_extractor is None or not self.llm_extractor.api_key:
+            fallback_reason = "No LLM_API_KEY configured"
 
         candidates = self.fallback_extractor.extract(conversation)
         logger.info(
@@ -442,4 +470,5 @@ class HybridMemoryExtractor:
         return ExtractionResult(
             candidates=candidates,
             extractor_used=self.fallback_extractor.name,
+            fallback_reason=fallback_reason,
         )
