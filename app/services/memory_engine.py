@@ -94,7 +94,7 @@ class MemoryEngine:
         assistant_response: str = "",
         conversation_context: Optional[list[str]] = None,
         conversation_id: str = "conv_default",
-    ) -> tuple[list[CandidateMemory], list[MemoryRecord], str, float]:
+    ) -> tuple[list[CandidateMemory], list[MemoryRecord], str, Optional[str], float]:
         """Run Module 1 (Extraction) -> Module 2 (Append-First Insertion)."""
         conv = ConversationInput(
             user_message=user_message,
@@ -104,7 +104,13 @@ class MemoryEngine:
         )
         extraction_result = self.extractor.extract_with_meta(conv)
         records, latency_ms = self.inserter.insert_batch(extraction_result.candidates)
-        return extraction_result.candidates, records, extraction_result.extractor_used, latency_ms
+        return (
+            extraction_result.candidates,
+            records,
+            extraction_result.extractor_used,
+            extraction_result.fallback_reason,
+            latency_ms,
+        )
 
     def insert_direct(
         self,
@@ -187,6 +193,10 @@ class MemoryEngine:
 
     def inspect_consolidation(self) -> ConsolidationInspectionResponse:
         return self.consolidation.inspect_pending()
+
+    def reset_all(self) -> None:
+        """Delete all memories, topics, and subtopics for a clean demo restart."""
+        self.storage.reset()
 
     def health(self) -> dict:
         db_ok = self.storage.health_check()

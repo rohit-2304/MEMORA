@@ -364,6 +364,21 @@ class MemoryStorage:
         """Return total number of stored memory records."""
         return int(self._collection.count())
 
+    def reset(self) -> None:
+        """Clear all stored memories, topics, and subtopics (for fresh demo runs)."""
+        try:
+            self._chroma_client.delete_collection(COLLECTION_NAME)
+        except Exception:
+            pass
+        self._collection = self._chroma_client.get_or_create_collection(
+            name=COLLECTION_NAME,
+            metadata={"hnsw:space": "cosine"},
+        )
+        with self._conn:
+            self._conn.execute("DELETE FROM subtopics")
+            self._conn.execute("DELETE FROM topics")
+        logger.info("Reset MemoryStorage (cleared ChromaDB collection and SQLite hierarchy).")
+
     def health_check(self) -> bool:
         """Verify ChromaDB and SQLite are accessible."""
         try:

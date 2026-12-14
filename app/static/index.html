@@ -3,43 +3,41 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Memory Layer Demo Chat (Groq Qwen + Semantic Memory)</title>
+  <title>MEMORA — Memory Layer + Groq Qwen Demo</title>
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-alt: #162032;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-soft: #1f2937;
+      --border: #374151;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
       --accent: #38bdf8;
-      --accent-strong: #0284c7;
-      --user-bg: #1d4ed8;
-      --bot-bg: #1e293b;
+      --accent-btn: #0284c7;
+      --user-bubble: #2563eb;
+      --bot-bubble: #1f2937;
       --good: #22c55e;
       --warn: #f59e0b;
-      --bad: #ef4444;
+      --bad: #dc2626;
     }
 
     @media (prefers-color-scheme: light) {
       :root {
-        --bg: #f8fafc;
-        --panel: #ffffff;
-        --panel-alt: #f1f5f9;
-        --border: #cbd5e1;
-        --text: #0f172a;
-        --muted: #475569;
+        --bg: #f3f4f6;
+        --surface: #ffffff;
+        --surface-soft: #f9fafb;
+        --border: #d1d5db;
+        --text: #111827;
+        --muted: #4b5563;
         --accent: #0284c7;
-        --accent-strong: #0369a1;
-        --user-bg: #0284c7;
-        --bot-bg: #f1f5f9;
+        --accent-btn: #0284c7;
+        --user-bubble: #2563eb;
+        --bot-bubble: #f3f4f6;
       }
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -47,7 +45,7 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
-      min-height: 100vh;
+      height: 100vh;
       display: flex;
       flex-direction: column;
     }
@@ -58,194 +56,244 @@
     }
 
     header {
-      background: var(--panel);
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 0.75rem 1rem;
+      padding: 0.7rem 1.1rem;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
+      flex-wrap: wrap;
     }
 
     .brand {
       display: flex;
-      align-items: baseline;
-      gap: 0.75rem;
+      align-items: center;
+      gap: 0.65rem;
       flex-wrap: wrap;
     }
 
     h1 {
       margin: 0;
-      font-size: 1.1rem;
+      font-size: 1.08rem;
       font-weight: 700;
+      letter-spacing: 0.02em;
     }
 
-    .subtitle {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .header-links {
-      display: flex;
-      gap: 0.5rem;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .header-links a {
-      color: var(--accent);
-      text-decoration: none;
-      font-size: 0.875rem;
-      font-weight: 600;
-      padding: 0.35rem 0.6rem;
+    .pill {
+      font-size: 0.74rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
       border: 1px solid var(--border);
-      border-radius: 6px;
+      color: var(--muted);
+      background: var(--surface-soft);
     }
 
-    .config-bar {
-      background: var(--panel-alt);
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .top-actions a,
+    button {
+      font: inherit;
+      font-size: 0.83rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 0.38rem 0.72rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    button.primary {
+      background: var(--accent-btn);
+      border-color: var(--accent-btn);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    button.danger {
+      border-color: var(--bad);
+      color: #fca5a5;
+    }
+
+    @media (prefers-color-scheme: light) {
+      button.danger {
+        color: #b91c1c;
+      }
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .drawer {
+      background: var(--surface-soft);
       border-bottom: 1px solid var(--border);
-      padding: 0.6rem 1rem;
+      padding: 0.75rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .drawer[hidden] {
+      display: none;
+    }
+
+    .drawer-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.75rem;
+      gap: 0.85rem;
       align-items: flex-end;
-      font-size: 0.85rem;
     }
 
-    .field-inline {
+    .field {
       display: flex;
       flex-direction: column;
       gap: 0.2rem;
     }
 
-    .field-inline label {
+    .field label {
+      font-size: 0.74rem;
       font-weight: 600;
-      font-size: 0.75rem;
       color: var(--muted);
     }
 
-    .field-inline input,
-    .field-inline select {
+    .field input,
+    .field textarea {
       font: inherit;
-      font-size: 0.875rem;
-      padding: 0.35rem 0.5rem;
-      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      padding: 0.35rem 0.55rem;
       border-radius: 6px;
-      background: var(--panel);
+      border: 1px solid var(--border);
+      background: var(--surface);
       color: var(--text);
-      min-height: 34px;
     }
 
-    .layout {
+    .script-textarea {
+      width: 100%;
+      min-height: 105px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+    }
+
+    .workspace {
       flex: 1;
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
       min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(360px, 1fr);
     }
 
-    @media (max-width: 900px) {
-      .layout {
-        grid-template-columns: 1fr;
-      }
+    @media (max-width: 920px) {
+      body { height: auto; min-height: 100vh; }
+      .workspace { grid-template-columns: 1fr; }
     }
 
     main {
       display: flex;
       flex-direction: column;
+      min-height: 0;
       border-right: 1px solid var(--border);
-      min-height: 70vh;
+      background: var(--bg);
     }
 
-    .starter-bar {
-      padding: 0.6rem 1rem;
+    .quick-bar {
+      padding: 0.55rem 1rem;
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
-      gap: 0.45rem;
       align-items: center;
-      background: var(--panel-alt);
+      justify-content: space-between;
+      gap: 0.5rem;
     }
 
-    .starter-label {
+    .quick-bar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .quick-bar span {
       font-size: 0.78rem;
+      font-weight: 600;
       color: var(--muted);
-      font-weight: 600;
-    }
-
-    button {
-      font: inherit;
-      cursor: pointer;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--text);
-      padding: 0.4rem 0.7rem;
-      font-size: 0.85rem;
-    }
-
-    button.primary {
-      background: var(--accent-strong);
-      color: #ffffff;
-      border-color: var(--accent-strong);
-      font-weight: 600;
-    }
-
-    button.chip {
-      font-size: 0.78rem;
-      padding: 0.28rem 0.55rem;
-    }
-
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
     }
 
     .chat-log {
       flex: 1;
       overflow-y: auto;
-      padding: 1rem;
+      padding: 1.05rem;
       display: flex;
       flex-direction: column;
       gap: 0.85rem;
     }
 
-    .msg {
+    .bubble {
       max-width: 85%;
-      padding: 0.75rem 0.95rem;
-      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      border-radius: 14px;
       white-space: pre-wrap;
       word-break: break-word;
-      border: 1px solid var(--border);
+      font-size: 0.93rem;
     }
 
-    .msg.user {
+    .bubble.user {
       align-self: flex-end;
-      background: var(--user-bg);
+      background: var(--user-bubble);
       color: #ffffff;
-      border-color: transparent;
+      border-bottom-right-radius: 4px;
     }
 
-    .msg.assistant {
+    .bubble.assistant {
       align-self: flex-start;
-      background: var(--bot-bg);
+      background: var(--bot-bubble);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
     }
 
-    .msg-meta {
+    .bubble-role {
       font-size: 0.72rem;
-      opacity: 0.8;
+      font-weight: 700;
+      opacity: 0.78;
       margin-bottom: 0.25rem;
-      font-weight: 600;
+    }
+
+    .turn-footer {
+      margin-top: 0.55rem;
+      padding-top: 0.45rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .turn-footer button {
+      font-size: 0.74rem;
+      padding: 0.2rem 0.5rem;
     }
 
     .composer {
+      background: var(--surface);
       border-top: 1px solid var(--border);
       padding: 0.75rem 1rem;
-      background: var(--panel);
       display: flex;
       flex-direction: column;
-      gap: 0.4rem;
+      gap: 0.35rem;
     }
 
     .composer-row {
@@ -258,19 +306,19 @@
       flex: 1;
       font: inherit;
       font-size: max(1rem, 1em);
-      padding: 0.6rem 0.75rem;
-      border-radius: 8px;
+      padding: 0.6rem 0.8rem;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
-      resize: vertical;
-      min-height: 52px;
-      max-height: 160px;
+      resize: none;
+      min-height: 48px;
+      max-height: 140px;
     }
 
     .composer button[type="submit"] {
       min-height: 48px;
-      padding: 0.6rem 1.1rem;
+      padding: 0.6rem 1.2rem;
     }
 
     .status-line {
@@ -282,187 +330,313 @@
     aside {
       display: flex;
       flex-direction: column;
-      background: var(--panel-alt);
-      min-height: 40vh;
+      min-height: 0;
+      background: var(--surface-soft);
+    }
+
+    .aside-header {
+      padding: 0.55rem 0.85rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
     }
 
     .tabs {
       display: flex;
-      border-bottom: 1px solid var(--border);
-      background: var(--panel);
-      padding: 0.4rem 0.6rem;
-      gap: 0.4rem;
-      flex-wrap: wrap;
-    }
-
-    .tabs button[aria-selected="true"] {
-      background: var(--accent-strong);
-      color: #ffffff;
-      border-color: var(--accent-strong);
-    }
-
-    .inspector-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 0.85rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.85rem;
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.75rem;
-    }
-
-    .card h2, .card h3 {
-      margin: 0 0 0.5rem 0;
-      font-size: 0.92rem;
-    }
-
-    .mem-item {
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.55rem 0.65rem;
-      margin-bottom: 0.5rem;
-      background: var(--panel-alt);
-      font-size: 0.84rem;
-    }
-
-    .mem-badges {
-      display: flex;
-      flex-wrap: wrap;
       gap: 0.35rem;
-      margin-bottom: 0.35rem;
-      font-size: 0.72rem;
+      flex-wrap: wrap;
     }
 
-    .badge {
-      padding: 0.12rem 0.42rem;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      background: var(--panel);
+    .tabs button[aria-selected="true"],
+    .turn-pills button[aria-pressed="true"] {
+      background: var(--accent-btn);
+      color: #ffffff;
+      border-color: var(--accent-btn);
       font-weight: 600;
     }
 
-    .badge.pending {
+    .turn-pills {
+      padding: 0.45rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .turn-pills span {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .turn-pills button {
+      font-size: 0.74rem;
+      padding: 0.22rem 0.52rem;
+    }
+
+    .inspector-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem 0.9rem;
+    }
+
+    .step-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .step-title h2 {
+      margin: 0;
+      font-size: 0.92rem;
+    }
+
+    .step-subtitle {
+      margin: 0 0 0.6rem 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .mem-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+      margin-bottom: 0.55rem;
+      background: var(--surface-soft);
+    }
+
+    .tag-group {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      font-size: 0.72rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .tag {
+      padding: 0.12rem 0.45rem;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-weight: 600;
+    }
+
+    .tag.pending {
       border-color: var(--warn);
       color: var(--warn);
     }
 
+    .mem-text {
+      font-size: 0.88rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.4rem;
+      font-size: 0.74rem;
+      color: var(--muted);
+      background: var(--surface);
+      padding: 0.38rem 0.5rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .score-grid strong {
+      color: var(--text);
+      display: block;
+      font-size: 0.8rem;
+    }
+
     .mem-actions {
       display: flex;
-      gap: 0.4rem;
-      margin-top: 0.45rem;
       align-items: center;
+      gap: 0.4rem;
+      margin-top: 0.5rem;
       flex-wrap: wrap;
     }
 
     .mem-actions button {
       font-size: 0.76rem;
-      padding: 0.25rem 0.5rem;
+      padding: 0.25rem 0.55rem;
     }
 
-    .feedback-note {
+    .fb-status {
       font-size: 0.75rem;
       color: var(--good);
       font-weight: 600;
     }
 
-    .empty-hint {
-      font-size: 0.84rem;
+    .context-pre {
+      margin: 0.4rem 0 0 0;
+      padding: 0.6rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      white-space: pre-wrap;
+      font-size: 0.77rem;
+      overflow-x: auto;
+    }
+
+    .empty-msg {
+      font-size: 0.82rem;
       color: var(--muted);
       margin: 0;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      clip-path: inset(50%);
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      white-space: nowrap;
     }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <h1>Memory Layer + Groq Qwen Demo</h1>
-      <span class="subtitle">Retrieve &rarr; Generate (Qwen) &rarr; Extract &rarr; Feedback</span>
+      <h1>MEMORA</h1>
+      <span class="pill">Memory Layer + Groq Qwen</span>
+      <span id="mem-count-pill" class="pill">Stored: ...</span>
     </div>
-    <nav class="header-links" aria-label="Developer tools">
-      <a href="/docs" target="_blank" rel="noopener">Swagger API Docs (/docs)</a>
-      <a href="/health" target="_blank" rel="noopener">Health (/health)</a>
-    </nav>
+    <div class="top-actions">
+      <button type="button" id="toggle-script-btn" aria-expanded="false" aria-controls="script-drawer">Demo Script</button>
+      <button type="button" id="toggle-settings-btn" aria-expanded="false" aria-controls="settings-drawer">Settings</button>
+      <button type="button" id="reset-memory-btn" class="danger">Reset Memory (Start from 0)</button>
+      <a href="/docs" target="_blank" rel="noopener">API Docs (/docs)</a>
+    </div>
   </header>
 
-  <section class="config-bar" aria-label="Pipeline settings">
-    <div class="field-inline">
-      <label for="conv-id">Conversation ID</label>
-      <input id="conv-id" name="conversation_id" type="text" value="demo_conv_001" autocorrect="off" autocapitalize="none" spellcheck="false">
+  <section id="script-drawer" class="drawer" aria-label="Scripted demo conversation runner" hidden>
+    <div class="field">
+      <label for="script-prompts">Conversation Prompt List (one prompt per line — editable for your live demo)</label>
+      <textarea id="script-prompts" class="script-textarea">I am a third-year IT engineering student. I am interested in machine learning systems and I prefer Python for ML projects.
+I decided to use FastAPI and ChromaDB for my BE final-year memory middleware project.
+My goal is to get an ML systems engineering internship next semester.
+What programming language, stack, and goals should I focus on right now?
+I also use Docker and PyTorch, and I prefer concise technical explanations.</textarea>
     </div>
-    <div class="field-inline">
-      <label for="groq-model">Groq Qwen Model</label>
-      <input id="groq-model" name="groq_model" type="text" value="qwen/qwen3-32b" autocorrect="off" autocapitalize="none" spellcheck="false">
-    </div>
-    <div class="field-inline">
-      <label for="groq-key">Groq API Key (optional if in .env)</label>
-      <input id="groq-key" name="groq_api_key" type="password" placeholder="gsk_... (session only)" autocomplete="off">
-    </div>
-    <div class="field-inline">
-      <label for="alpha-val">Alpha (&alpha;)</label>
-      <input id="alpha-val" name="alpha" type="number" min="0" max="1" step="0.1" value="0.8" style="width: 72px;">
-    </div>
-    <div class="field-inline">
-      <label for="beta-val">Beta (&beta;)</label>
-      <input id="beta-val" name="beta" type="number" min="0" max="1" step="0.1" value="0.2" style="width: 72px;">
-    </div>
-    <div class="field-inline">
-      <label for="topk-val">Top K</label>
-      <input id="topk-val" name="top_k" type="number" min="1" max="20" step="1" value="5" style="width: 68px;">
+    <div class="drawer-row">
+      <button type="button" id="reset-and-run-btn" class="primary">Reset to 0 &amp; Run All Prompts</button>
+      <button type="button" id="step-next-btn">Run Next Prompt</button>
+      <button type="button" id="reset-script-cursor-btn">Restart Script Index</button>
+      <span id="script-progress" class="pill">Next prompt: 1 / 5</span>
     </div>
   </section>
 
-  <div class="layout">
+  <section id="settings-drawer" class="drawer" aria-label="Pipeline settings" hidden>
+    <div class="drawer-row">
+      <div class="field">
+        <label for="groq-model">Groq Chat Model</label>
+        <input id="groq-model" name="groq_model" type="text" value="qwen/qwen3.8-27b" autocorrect="off" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="groq-key">Groq API Key (optional if in .env)</label>
+        <input id="groq-key" name="groq_api_key" type="password" placeholder="Uses .env if blank" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="conv-id">Conversation ID</label>
+        <input id="conv-id" name="conversation_id" type="text" value="demo_conv_001" autocorrect="off" autocapitalize="none" spellcheck="false" style="width: 140px;">
+      </div>
+      <div class="field">
+        <label for="alpha-val">Relevance (&alpha;)</label>
+        <input id="alpha-val" name="alpha" type="number" min="0" max="1" step="0.1" value="0.8" style="width: 82px;">
+      </div>
+      <div class="field">
+        <label for="beta-val">Utility (&beta;)</label>
+        <input id="beta-val" name="beta" type="number" min="0" max="1" step="0.1" value="0.2" style="width: 82px;">
+      </div>
+      <div class="field">
+        <label for="topk-val">Top K</label>
+        <input id="topk-val" name="top_k" type="number" min="1" max="20" step="1" value="5" style="width: 72px;">
+      </div>
+    </div>
+  </section>
+
+  <div class="workspace">
     <main>
-      <div class="starter-bar">
-        <span class="starter-label">Demo prompts:</span>
-        <button type="button" class="chip starter-btn" data-prompt="I am a third-year IT engineering student. I am interested in machine learning systems and I prefer Python for ML projects.">1. Seed profile message</button>
-        <button type="button" class="chip starter-btn" data-prompt="My goal is to build a fast local memory middleware for LLM agents using FastAPI and ChromaDB.">2. Add project goal</button>
-        <button type="button" class="chip starter-btn" data-prompt="What are my technical interests and which programming language should I use for my AI project?">3. Query memories</button>
+      <div class="quick-bar">
+        <div class="quick-bar-group">
+          <span>Demo Controls:</span>
+          <button type="button" id="quick-reset-run-btn" class="primary">Fresh Start &amp; Auto-Run 5 Prompts</button>
+          <button type="button" id="quick-step-btn">Step Next Prompt</button>
+        </div>
+        <div class="quick-bar-group">
+          <button type="button" id="clear-chat-btn">Clear Chat View</button>
+        </div>
       </div>
 
       <div id="chat-log" class="chat-log" aria-live="polite">
-        <div class="msg assistant">
-          <div class="msg-meta">System</div>
-          <div>Send a message below. On every turn this UI calls:
-1) POST /v1/memories/search (retrieve relevant memories with &alpha;/&beta; ranking)
-2) POST /v1/demo/groq-chat (send your message + memory context to Groq Qwen)
-3) POST /v1/interactions (extract &amp; store new pending memories)
-Use the Feedback buttons in the right panel to boost useful memories and re-run a query!</div>
+        <div class="bubble assistant">
+          <div class="bubble-role">MEMORA + Groq Qwen</div>
+          <div>Ready to demonstrate MEMORA from scratch:
+
+• Click "Reset Memory (Start from 0)" at any time to wipe stored memories cleanly.
+• Click "Fresh Start & Auto-Run 5 Prompts" (or "Step Next Prompt") to replay a full conversation.
+• Click "Inspect Turn" on any reply (or the Turn pills on the right) to inspect the exact memory context loaded for Qwen and the memories extracted at that turn!</div>
         </div>
       </div>
 
       <form id="chat-form" class="composer">
-        <label for="user-input">Message</label>
+        <label for="user-input" class="visually-hidden">Chat message</label>
         <div class="composer-row">
-          <textarea id="user-input" name="user_message" placeholder="Tell the assistant about yourself or ask a question..." required></textarea>
+          <textarea id="user-input" name="user_message" placeholder="Type any prompt or use Fresh Start & Auto-Run above..." required></textarea>
           <button id="send-btn" type="submit" class="primary">Send</button>
         </div>
         <div id="status-line" class="status-line" role="status" aria-live="polite"></div>
       </form>
     </main>
 
-    <aside aria-label="Memory Middleware Inspector">
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="tab-trace" aria-selected="true">Turn Trace</button>
-        <button type="button" role="tab" id="tab-all" aria-selected="false">All Memories</button>
-        <button type="button" role="tab" id="tab-hierarchy" aria-selected="false">Hierarchy</button>
-        <button type="button" role="tab" id="tab-maintenance" aria-selected="false">Consolidation</button>
+    <aside aria-label="MEMORA Memory Inspector">
+      <div class="aside-header">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" id="tab-trace" aria-selected="true">Turn Inspector</button>
+          <button type="button" role="tab" id="tab-all" aria-selected="false">Memory Bank</button>
+          <button type="button" role="tab" id="tab-hierarchy" aria-selected="false">Topic Tree</button>
+          <button type="button" role="tab" id="tab-maintenance" aria-selected="false">Maintenance</button>
+        </div>
       </div>
 
-      <div id="inspector-body" class="inspector-body">
-        <div class="card">
-          <h2>Retrieved Memories (Module 4)</h2>
-          <p class="empty-hint">No query executed yet. Send a chat message to view ranked memories.</p>
+      <div id="turn-pills" class="turn-pills" hidden>
+        <span>Inspect Turn:</span>
+      </div>
+
+      <div id="inspector-body" class="inspector-scroll">
+        <div class="step-card">
+          <div class="step-title">
+            <h2>1. Context Loaded Into Groq Qwen</h2>
+          </div>
+          <p class="empty-msg">Send a message or click "Fresh Start &amp; Auto-Run 5 Prompts" to see what memories are loaded before Qwen responds.</p>
         </div>
-        <div class="card">
-          <h2>Newly Extracted Memories (Modules 1 &amp; 2)</h2>
-          <p class="empty-hint">Extracted memories from your conversation appear here immediately in <code>pending</code> status.</p>
+        <div class="step-card">
+          <div class="step-title">
+            <h2>2. Memories Extracted &amp; Saved</h2>
+          </div>
+          <p class="empty-msg">Extracted facts, preferences, goals, skills, and decisions appear here turn by turn.</p>
         </div>
       </div>
     </aside>
@@ -475,6 +649,23 @@ Use the Feedback buttons in the right panel to boost useful memories and re-run 
     const sendBtn = document.getElementById("send-btn");
     const statusLine = document.getElementById("status-line");
     const inspectorBody = document.getElementById("inspector-body");
+    const memCountPill = document.getElementById("mem-count-pill");
+    const turnPillsBar = document.getElementById("turn-pills");
+
+    const scriptBtn = document.getElementById("toggle-script-btn");
+    const scriptDrawer = document.getElementById("script-drawer");
+    const scriptPromptsBox = document.getElementById("script-prompts");
+    const scriptProgress = document.getElementById("script-progress");
+    const resetAndRunBtn = document.getElementById("reset-and-run-btn");
+    const stepNextBtn = document.getElementById("step-next-btn");
+    const resetScriptCursorBtn = document.getElementById("reset-script-cursor-btn");
+    const quickResetRunBtn = document.getElementById("quick-reset-run-btn");
+    const quickStepBtn = document.getElementById("quick-step-btn");
+
+    const settingsBtn = document.getElementById("toggle-settings-btn");
+    const settingsDrawer = document.getElementById("settings-drawer");
+    const resetMemoryBtn = document.getElementById("reset-memory-btn");
+    const clearChatBtn = document.getElementById("clear-chat-btn");
 
     const convIdInput = document.getElementById("conv-id");
     const groqModelInput = document.getElementById("groq-model");
@@ -491,8 +682,11 @@ Use the Feedback buttons in the right panel to boost useful memories and re-run 
     };
 
     const chatHistory = [];
-    let lastTrace = { searchResp: null, interactResp: null, chatResp: null };
+    const turnRecords = [];
+    let selectedTurnIndex = -1;
     let activeTab = "trace";
+    let scriptCursor = 0;
+    let isRunning = false;
 
     function el(tag, className, text) {
       const node = document.createElement(tag);
@@ -501,15 +695,127 @@ Use the Feedback buttons in the right panel to boost useful memories and re-run 
       return node;
     }
 
-    function appendMessage(role, metaText, bodyText) {
-      const box = el("div", `msg ${role}`);
-      const meta = el("div", "msg-meta", metaText);
-      const body = el("div", "", bodyText);
-      box.appendChild(meta);
-      box.appendChild(body);
+    function pct(val) {
+      return `${Math.round(Number(val) * 100)}%`;
+    }
+
+    function getScriptPrompts() {
+      return scriptPromptsBox.value
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+    }
+
+    function updateScriptProgress() {
+      const prompts = getScriptPrompts();
+      const total = prompts.length;
+      if (scriptCursor >= total) {
+        scriptProgress.textContent = `Completed (${total} / ${total})`;
+      } else {
+        scriptProgress.textContent = `Next prompt: ${scriptCursor + 1} / ${total}`;
+      }
+    }
+
+    async function refreshMemoryCount() {
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) return;
+        const data = await res.json();
+        memCountPill.textContent = `Stored: ${data.total_memories}`;
+      } catch (_err) {
+        // Ignore transient status fetch issues
+      }
+    }
+
+    function toggleDrawer(btn, drawer) {
+      const isHidden = drawer.hasAttribute("hidden");
+      if (isHidden) {
+        drawer.removeAttribute("hidden");
+        btn.setAttribute("aria-expanded", "true");
+      } else {
+        drawer.setAttribute("hidden", "");
+        btn.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    scriptBtn.addEventListener("click", () => toggleDrawer(scriptBtn, scriptDrawer));
+    settingsBtn.addEventListener("click", () => toggleDrawer(settingsBtn, settingsDrawer));
+    scriptPromptsBox.addEventListener("input", () => {
+      scriptCursor = 0;
+      updateScriptProgress();
+    });
+
+    function appendMessage(role, roleLabel, bodyText, turnIndex = null, turnSummary = "") {
+      const box = el("div", `bubble ${role}`);
+      box.appendChild(el("div", "bubble-role", roleLabel));
+      box.appendChild(el("div", "", bodyText));
+      if (turnIndex !== null) {
+        const footer = el("div", "turn-footer");
+        footer.appendChild(el("span", "", turnSummary));
+        const inspectBtn = el("button", "", `Inspect Turn #${turnIndex + 1}`);
+        inspectBtn.type = "button";
+        inspectBtn.addEventListener("click", () => {
+          selectedTurnIndex = turnIndex;
+          setActiveTab("trace");
+        });
+        footer.appendChild(inspectBtn);
+        box.appendChild(footer);
+      }
       chatLog.appendChild(box);
       chatLog.scrollTop = chatLog.scrollHeight;
     }
+
+    function resetChatUIOnly(noticeText) {
+      chatHistory.length = 0;
+      turnRecords.length = 0;
+      selectedTurnIndex = -1;
+      scriptCursor = 0;
+      updateScriptProgress();
+      renderTurnPills();
+      chatLog.replaceChildren();
+      appendMessage("assistant", "MEMORA + Groq Qwen", noticeText);
+      renderInspector();
+    }
+
+    clearChatBtn.addEventListener("click", () => {
+      resetChatUIOnly("Cleared chat display. Existing stored memories remain in ChromaDB.");
+      statusLine.textContent = "Chat view cleared.";
+    });
+
+    async function resetAllMemoryFromScratch() {
+      const res = await fetch("/v1/demo/reset", { method: "POST" });
+      if (!res.ok) throw new Error(`Reset failed: HTTP ${res.status}`);
+      await refreshMemoryCount();
+      resetChatUIOnly("Memory wiped to 0! Ready to run a fresh conversation from scratch.");
+      statusLine.textContent = "All stored memories reset to 0.";
+    }
+
+    function setBusy(busy) {
+      isRunning = busy;
+      sendBtn.disabled = busy;
+      resetMemoryBtn.disabled = busy;
+      resetAndRunBtn.disabled = busy;
+      stepNextBtn.disabled = busy;
+      quickResetRunBtn.disabled = busy;
+      quickStepBtn.disabled = busy;
+    }
+
+    resetMemoryBtn.addEventListener("click", async () => {
+      setBusy(true);
+      try {
+        await resetAllMemoryFromScratch();
+      } catch (err) {
+        statusLine.textContent = `Reset error: ${err.message}`;
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    resetScriptCursorBtn.addEventListener("click", () => {
+      scriptCursor = 0;
+      updateScriptProgress();
+      statusLine.textContent = "Script prompt index reset to 1.";
+    });
 
     function setActiveTab(tabName) {
       activeTab = tabName;
@@ -523,13 +829,6 @@ Use the Feedback buttons in the right panel to boost useful memories and re-run 
       btn.addEventListener("click", () => setActiveTab(key));
     });
 
-    document.querySelectorAll(".starter-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        userInput.value = btn.dataset.prompt || "";
-        userInput.focus();
-      });
-    });
-
     userInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
@@ -537,7 +836,42 @@ Use the Feedback buttons in the right panel to boost useful memories and re-run 
       }
     });
 
+    async function runSearchOnly(query) {
+      const alpha = Number(alphaInput.value || 0.8);
+      const beta = Number(betaInput.value || 0.2);
+      const topK = Number(topKInput.value || 5);
+      const res = await fetch("/v1/memories/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query, top_k: topK, alpha, beta }),
+      });
+      if (!res.ok) throw new Error(`Search failed: HTTP ${res.status}`);
+      return res.json();
+    }
+
+    function renderTurnPills() {
+      turnPillsBar.replaceChildren();
+      if (turnRecords.length === 0 || activeTab !== "trace") {
+        turnPillsBar.setAttribute("hidden", "");
+        return;
+      }
+      turnPillsBar.removeAttribute("hidden");
+      turnPillsBar.appendChild(el("span", "", "Inspect Turn:"));
+      turnRecords.forEach((rec, idx) => {
+        const btn = el("button", "", `Turn ${idx + 1}`);
+        btn.type = "button";
+        btn.setAttribute("aria-pressed", idx === selectedTurnIndex ? "true" : "false");
+        btn.addEventListener("click", () => {
+          selectedTurnIndex = idx;
+          renderTurnPills();
+          renderInspector();
+        });
+        turnPillsBar.appendChild(btn);
+      });
+    }
+
     async function renderInspector() {
+      renderTurnPills();
       inspectorBody.replaceChildren();
       if (activeTab === "trace") {
         renderTraceTab();
@@ -551,280 +885,393 @@ Use the Feedback buttons in the right panel to boost useful memories and re-run 
     }
 
     function renderTraceTab() {
-      const { searchResp, interactResp, chatResp } = lastTrace;
+      const rec = selectedTurnIndex >= 0 ? turnRecords[selectedTurnIndex] : null;
 
-      const retrievedCard = el("div", "card");
-      retrievedCard.appendChild(el("h2", "", "Retrieved Memories (Module 4)"));
-      if (!searchResp) {
-        retrievedCard.appendChild(el("p", "empty-hint", "No query executed yet."));
-      } else {
-        retrievedCard.appendChild(
-          el(
-            "p",
-            "empty-hint",
-            `Mode: ${searchResp.ranking_mode} | Latency: ${searchResp.retrieval_latency_ms} ms | Results: ${searchResp.total_results}`
-          )
-        );
-        if (searchResp.results.length === 0) {
-          retrievedCard.appendChild(el("p", "empty-hint", "No matching memories stored yet."));
-        } else {
-          searchResp.results.forEach((item) => {
-            const box = el("div", "mem-item");
-            const badges = el("div", "mem-badges");
-            badges.appendChild(el("span", "badge", item.memory_type));
-            badges.appendChild(el("span", "badge", `${item.topic_name} > ${item.subtopic_name}`));
-            badges.appendChild(el("span", `badge ${item.status === "pending" ? "pending" : ""}`, item.status));
-            badges.appendChild(el("span", "badge", `sim=${item.semantic_similarity.toFixed(3)}`));
-            badges.appendChild(el("span", "badge", `util=${item.utility_weight.toFixed(3)}`));
-            badges.appendChild(el("span", "badge", `score=${item.final_score.toFixed(3)}`));
-            box.appendChild(badges);
-            box.appendChild(el("div", "", item.content));
-
-            const actions = el("div", "mem-actions");
-            const note = el("span", "feedback-note", "");
-            const upBtn = el("button", "", "Useful (+)");
-            upBtn.type = "button";
-            const downBtn = el("button", "", "Unhelpful (-)");
-            downBtn.type = "button";
-
-            const sendFeedback = async (useful) => {
-              upBtn.disabled = true;
-              downBtn.disabled = true;
-              try {
-                const res = await fetch(`/v1/memories/${encodeURIComponent(item.memory_id)}/feedback`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ useful, query: searchResp.query }),
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const fb = await res.json();
-                item.utility_weight = fb.new_utility_weight;
-                note.textContent = `Updated utility: ${fb.old_utility_weight} -> ${fb.new_utility_weight} (Topic: ${fb.topic_utility_weight})`;
-              } catch (err) {
-                note.textContent = `Feedback failed: ${err.message}`;
-              } finally {
-                upBtn.disabled = false;
-                downBtn.disabled = false;
-              }
-            };
-
-            upBtn.addEventListener("click", () => sendFeedback(true));
-            downBtn.addEventListener("click", () => sendFeedback(false));
-            actions.appendChild(upBtn);
-            actions.appendChild(downBtn);
-            actions.appendChild(note);
-            box.appendChild(actions);
-            retrievedCard.appendChild(box);
-          });
-        }
+      if (!rec) {
+        const c1 = el("div", "step-card");
+        c1.appendChild(el("div", "step-title")).appendChild(el("h2", "", "1. Context Loaded Into Groq Qwen"));
+        c1.appendChild(el("p", "empty-msg", "No turns recorded yet. Click 'Fresh Start & Auto-Run 5 Prompts' or send a message."));
+        const c2 = el("div", "step-card");
+        c2.appendChild(el("div", "step-title")).appendChild(el("h2", "", "2. Memories Extracted & Saved"));
+        c2.appendChild(el("p", "empty-msg", "Each turn's extracted memories will appear here."));
+        inspectorBody.appendChild(c1);
+        inspectorBody.appendChild(c2);
+        return;
       }
-      inspectorBody.appendChild(retrievedCard);
 
-      const extractedCard = el("div", "card");
-      extractedCard.appendChild(el("h2", "", "Extracted & Inserted (Modules 1 & 2)"));
-      if (!interactResp) {
-        extractedCard.appendChild(el("p", "empty-hint", "No interaction ingested yet."));
+      const { searchResp, interactResp, chatResp, promptText } = rec;
+
+      // Prompt Summary
+      const promptCard = el("div", "step-card");
+      promptCard.appendChild(el("div", "step-title")).appendChild(el("h2", "", `Turn #${selectedTurnIndex + 1} Prompt`));
+      promptCard.appendChild(el("div", "mem-text", promptText));
+      inspectorBody.appendChild(promptCard);
+
+      // 1. Loaded Context & Retrieved Memories
+      const retCard = el("div", "step-card");
+      const retHeader = el("div", "step-title");
+      retHeader.appendChild(el("h2", "", "1. Context Loaded Into Groq Qwen"));
+      const reQueryBtn = el("button", "", "Re-run Search Now");
+      reQueryBtn.type = "button";
+      reQueryBtn.addEventListener("click", async () => {
+        reQueryBtn.disabled = true;
+        try {
+          rec.searchResp = await runSearchOnly(promptText);
+          renderInspector();
+          statusLine.textContent = `Re-ran search for Turn #${selectedTurnIndex + 1} with current weights.`;
+        } catch (err) {
+          statusLine.textContent = err.message;
+        } finally {
+          reQueryBtn.disabled = false;
+        }
+      });
+      retHeader.appendChild(reQueryBtn);
+      retCard.appendChild(retHeader);
+
+      retCard.appendChild(
+        el(
+          "p",
+          "step-subtitle",
+          `Loaded ${searchResp.total_results} memories in ${searchResp.retrieval_latency_ms} ms (${Math.round(searchResp.alpha * 100)}% Relevance + ${Math.round(searchResp.beta * 100)}% Utility)`
+        )
+      );
+
+      if (searchResp.results.length === 0) {
+        retCard.appendChild(el("p", "empty-msg", "No memories existed in the database when this turn ran."));
       } else {
-        extractedCard.appendChild(
-          el(
-            "p",
-            "empty-hint",
-            `Extractor: ${interactResp.extractor_used} | Inserted: ${interactResp.inserted_count} | Latency: ${interactResp.insertion_latency_ms} ms`
-          )
-        );
-        if (interactResp.extracted_memories.length === 0) {
-          extractedCard.appendChild(el("p", "empty-hint", "No new durable memories extracted from this turn."));
-        } else {
-          interactResp.extracted_memories.forEach((mem, idx) => {
-            const box = el("div", "mem-item");
-            const badges = el("div", "mem-badges");
-            badges.appendChild(el("span", "badge", mem.memory_type));
-            badges.appendChild(el("span", "badge", `${mem.topic} > ${mem.subtopic}`));
-            badges.appendChild(el("span", "badge pending", "pending"));
-            if (interactResp.memory_ids[idx]) {
-              badges.appendChild(el("span", "badge", interactResp.memory_ids[idx]));
+        const ctxLabel = el("div", "step-subtitle", "Exact context string injected into Groq Qwen's system prompt:");
+        retCard.appendChild(ctxLabel);
+        retCard.appendChild(el("pre", "context-pre", searchResp.memory_context));
+
+        const listHeading = el("p", "step-subtitle", "Ranked memories behind that context (give feedback to adjust future ranking):");
+        listHeading.style.marginTop = "0.65rem";
+        retCard.appendChild(listHeading);
+
+        searchResp.results.forEach((item, idx) => {
+          const box = el("div", "mem-card");
+          const tags = el("div", "tag-group");
+          tags.appendChild(el("span", "tag", `#${idx + 1}`));
+          tags.appendChild(el("span", "tag", item.memory_type));
+          tags.appendChild(el("span", "tag", `${item.topic_name} › ${item.subtopic_name}`));
+          tags.appendChild(el("span", `tag ${item.status === "pending" ? "pending" : ""}`, item.status));
+          box.appendChild(tags);
+          box.appendChild(el("div", "mem-text", item.content));
+
+          const grid = el("div", "score-grid");
+          const c1 = el("div");
+          c1.appendChild(document.createTextNode("Relevance "));
+          c1.appendChild(el("strong", "", pct(item.semantic_similarity)));
+          const c2 = el("div");
+          c2.appendChild(document.createTextNode("Usefulness "));
+          c2.appendChild(el("strong", "", pct(item.utility_weight)));
+          const c3 = el("div");
+          c3.appendChild(document.createTextNode("Final Score "));
+          c3.appendChild(el("strong", "", item.final_score.toFixed(3)));
+          grid.appendChild(c1);
+          grid.appendChild(c2);
+          grid.appendChild(c3);
+          box.appendChild(grid);
+
+          const actions = el("div", "mem-actions");
+          const fbStatus = el("span", "fb-status", "");
+          const upBtn = el("button", "", "Useful (+)");
+          upBtn.type = "button";
+          const downBtn = el("button", "", "Not helpful (-)");
+          downBtn.type = "button";
+
+          const applyFeedback = async (useful) => {
+            upBtn.disabled = true;
+            downBtn.disabled = true;
+            try {
+              const res = await fetch(`/v1/memories/${encodeURIComponent(item.memory_id)}/feedback`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ useful, query: searchResp.query }),
+              });
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              const fb = await res.json();
+              item.utility_weight = fb.new_utility_weight;
+              c2.querySelector("strong").textContent = pct(fb.new_utility_weight);
+              fbStatus.textContent = `Updated: ${pct(fb.old_utility_weight)} → ${pct(fb.new_utility_weight)}`;
+            } catch (err) {
+              fbStatus.textContent = `Error: ${err.message}`;
+            } finally {
+              upBtn.disabled = false;
+              downBtn.disabled = false;
             }
-            box.appendChild(badges);
-            box.appendChild(el("div", "", mem.content));
-            extractedCard.appendChild(box);
-          });
-        }
-      }
-      inspectorBody.appendChild(extractedCard);
+          };
 
-      if (chatResp) {
-        const llmCard = el("div", "card");
-        llmCard.appendChild(el("h2", "", "LLM Call Summary"));
-        llmCard.appendChild(
-          el(
-            "p",
-            "empty-hint",
-            `Provider: ${chatResp.provider} | Model: ${chatResp.model_used} | Latency: ${chatResp.latency_ms} ms`
-          )
-        );
-        if (chatResp.warning) {
-          llmCard.appendChild(el("p", "empty-hint", chatResp.warning));
-        }
-        inspectorBody.appendChild(llmCard);
+          upBtn.addEventListener("click", () => applyFeedback(true));
+          downBtn.addEventListener("click", () => applyFeedback(false));
+          actions.appendChild(upBtn);
+          actions.appendChild(downBtn);
+          actions.appendChild(fbStatus);
+          box.appendChild(actions);
+          retCard.appendChild(box);
+        });
       }
+      inspectorBody.appendChild(retCard);
+
+      // 2. Extracted Memories
+      const extCard = el("div", "step-card");
+      extCard.appendChild(el("div", "step-title")).appendChild(el("h2", "", "2. Memories Extracted & Saved (After Turn)"));
+      extCard.appendChild(
+        el(
+          "p",
+          "step-subtitle",
+          `Extractor: ${interactResp.extractor_used} · Saved ${interactResp.inserted_count} memory item(s) in ${interactResp.insertion_latency_ms} ms`
+        )
+      );
+      if (interactResp.fallback_reason) {
+        extCard.appendChild(
+          el("p", "step-subtitle", `Fallback note: ${interactResp.fallback_reason}`)
+        );
+      }
+      if (interactResp.extracted_memories.length === 0) {
+        extCard.appendChild(el("p", "empty-msg", "No new personal facts or preferences extracted on this turn."));
+      } else {
+        interactResp.extracted_memories.forEach((mem, idx) => {
+          const box = el("div", "mem-card");
+          const tags = el("div", "tag-group");
+          tags.appendChild(el("span", "tag", mem.memory_type));
+          tags.appendChild(el("span", "tag", `${mem.topic} › ${mem.subtopic}`));
+          tags.appendChild(el("span", "tag pending", "pending"));
+          if (interactResp.memory_ids[idx]) {
+            tags.appendChild(el("span", "tag", interactResp.memory_ids[idx]));
+          }
+          box.appendChild(tags);
+          box.appendChild(el("div", "mem-text", mem.content));
+          extCard.appendChild(box);
+        });
+      }
+      inspectorBody.appendChild(extCard);
+
+      // 3. LLM Info
+      const llmCard = el("div", "step-card");
+      llmCard.appendChild(el("div", "step-title")).appendChild(el("h2", "", "3. LLM Generation Details"));
+      llmCard.appendChild(
+        el(
+          "p",
+          "step-subtitle",
+          `Provider: ${chatResp.provider} · Model: ${chatResp.model_used} · Latency: ${chatResp.latency_ms} ms`
+        )
+      );
+      if (chatResp.warning) {
+        llmCard.appendChild(el("p", "empty-msg", chatResp.warning));
+      }
+      inspectorBody.appendChild(llmCard);
     }
 
     async function renderAllMemoriesTab() {
-      const card = el("div", "card");
-      card.appendChild(el("h2", "", "All Persisted Memories"));
+      const card = el("div", "step-card");
+      card.appendChild(el("div", "step-title")).appendChild(el("h2", "", "Memory Bank (Persisted in ChromaDB)"));
       try {
         const res = await fetch("/v1/memories");
         const data = await res.json();
-        card.appendChild(el("p", "empty-hint", `Total stored: ${data.total}`));
+        card.appendChild(el("p", "step-subtitle", `Total stored memories: ${data.total}`));
+        if (data.memories.length === 0) {
+          card.appendChild(el("p", "empty-msg", "Memory bank is currently empty (0 memories)."));
+        }
         data.memories.forEach((m) => {
-          const box = el("div", "mem-item");
-          const badges = el("div", "mem-badges");
-          badges.appendChild(el("span", "badge", m.memory_id));
-          badges.appendChild(el("span", "badge", m.memory_type));
-          badges.appendChild(el("span", "badge", `${m.topic_name} > ${m.subtopic_name}`));
-          badges.appendChild(el("span", `badge ${m.status === "pending" ? "pending" : ""}`, m.status));
-          badges.appendChild(el("span", "badge", `util=${Number(m.utility_weight).toFixed(3)}`));
-          box.appendChild(badges);
-          box.appendChild(el("div", "", m.content));
+          const box = el("div", "mem-card");
+          const tags = el("div", "tag-group");
+          tags.appendChild(el("span", "tag", m.memory_type));
+          tags.appendChild(el("span", "tag", `${m.topic_name} › ${m.subtopic_name}`));
+          tags.appendChild(el("span", `tag ${m.status === "pending" ? "pending" : ""}`, m.status));
+          tags.appendChild(el("span", "tag", `Utility: ${pct(m.utility_weight)}`));
+          box.appendChild(tags);
+          box.appendChild(el("div", "mem-text", m.content));
           card.appendChild(box);
         });
       } catch (err) {
-        card.appendChild(el("p", "empty-hint", `Error loading memories: ${err.message}`));
+        card.appendChild(el("p", "empty-msg", `Failed to load memories: ${err.message}`));
       }
       inspectorBody.appendChild(card);
     }
 
     async function renderHierarchyTab() {
-      const card = el("div", "card");
-      card.appendChild(el("h2", "", "Topic -> Subtopic Hierarchy"));
+      const card = el("div", "step-card");
+      card.appendChild(el("div", "step-title")).appendChild(el("h2", "", "Topic → Subtopic Tree (Persisted in SQLite)"));
       try {
         const res = await fetch("/v1/hierarchy");
         const data = await res.json();
         card.appendChild(
-          el("p", "empty-hint", `Topics: ${data.total_topics} | Subtopics: ${data.total_subtopics}`)
+          el("p", "step-subtitle", `${data.total_topics} Topic(s) · ${data.total_subtopics} Subtopic(s)`)
         );
+        if (data.hierarchy.length === 0) {
+          card.appendChild(el("p", "empty-msg", "No topics created yet."));
+        }
         data.hierarchy.forEach((node) => {
-          const box = el("div", "mem-item");
+          const box = el("div", "mem-card");
           box.appendChild(
             el(
               "div",
-              "",
-              `${node.topic.topic_name} (id=${node.topic.topic_id}, utility=${node.topic.utility_weight.toFixed(3)}, count=${node.topic.memory_count})`
+              "mem-text",
+              `${node.topic.topic_name} — Avg Utility: ${pct(node.topic.utility_weight)} (${node.topic.memory_count} memories)`
             )
           );
           node.subtopics.forEach((sub) => {
-            const subLine = el(
-              "div",
-              "empty-hint",
-              `  └─ ${sub.subtopic_name} (utility=${sub.utility_weight.toFixed(3)}, count=${sub.memory_count})`
+            box.appendChild(
+              el(
+                "div",
+                "empty-msg",
+                `  └─ ${sub.subtopic_name} — Utility: ${pct(sub.utility_weight)} (${sub.memory_count})`
+              )
             );
-            box.appendChild(subLine);
           });
           card.appendChild(box);
         });
       } catch (err) {
-        card.appendChild(el("p", "empty-hint", `Error loading hierarchy: ${err.message}`));
+        card.appendChild(el("p", "empty-msg", `Failed to load hierarchy: ${err.message}`));
       }
       inspectorBody.appendChild(card);
     }
 
     async function renderMaintenanceTab() {
-      const card = el("div", "card");
-      card.appendChild(el("h2", "", "Consolidation Inspection (Module 5 Ext.)"));
+      const card = el("div", "step-card");
+      card.appendChild(el("div", "step-title")).appendChild(el("h2", "", "Consolidation Inspection (20% Milestone Placeholder)"));
       try {
         const res = await fetch("/v1/maintenance/consolidate", { method: "POST" });
         const data = await res.json();
-        card.appendChild(el("p", "empty-hint", data.message));
-        card.appendChild(el("p", "empty-hint", `Pending memories: ${data.pending_count}`));
-        const pre = el("pre", "", JSON.stringify(data, null, 2));
-        pre.style.overflowX = "auto";
-        pre.style.fontSize = "0.75rem";
-        card.appendChild(pre);
+        card.appendChild(el("p", "step-subtitle", data.message));
+        card.appendChild(el("p", "mem-text", `Pending records awaiting future consolidation: ${data.pending_count}`));
+        card.appendChild(el("pre", "context-pre", JSON.stringify(data.pending_by_topic, null, 2)));
       } catch (err) {
-        card.appendChild(el("p", "empty-hint", `Error inspecting consolidation: ${err.message}`));
+        card.appendChild(el("p", "empty-msg", `Failed to inspect maintenance: ${err.message}`));
       }
       inspectorBody.appendChild(card);
     }
 
-    chatForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const message = userInput.value.trim();
-      if (!message) return;
-
-      sendBtn.disabled = true;
-      statusLine.textContent = "Step 1/3: Searching relevant memories...";
-      appendMessage("user", "You", message);
-      userInput.value = "";
-
+    async function processUserMessage(message) {
       const conversationId = convIdInput.value.trim() || "demo_conv_001";
-      const alpha = Number(alphaInput.value || 0.8);
-      const beta = Number(betaInput.value || 0.2);
-      const topK = Number(topKInput.value || 5);
-      const model = groqModelInput.value.trim() || "qwen/qwen3-32b";
+      const model = groqModelInput.value.trim() || null;
       const groqApiKey = groqKeyInput.value.trim() || null;
 
+      statusLine.textContent = "Step 1/3: Searching relevant memories...";
+      appendMessage("user", "You", message);
+
+      const searchResp = await runSearchOnly(message);
+
+      statusLine.textContent = `Step 2/3: Asking Groq Qwen (${model || ".env model"})...`;
+      const chatRes = await fetch("/v1/demo/groq-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_message: message,
+          memory_context: searchResp.memory_context,
+          history: chatHistory.slice(-8),
+          model,
+          groq_api_key: groqApiKey,
+        }),
+      });
+      if (!chatRes.ok) {
+        const errBody = await chatRes.json().catch(() => ({}));
+        throw new Error(errBody.detail || `Groq chat failed: HTTP ${chatRes.status}`);
+      }
+      const chatResp = await chatRes.json();
+
+      statusLine.textContent = "Step 3/3: Extracting & saving new memories...";
+      const interactRes = await fetch("/v1/interactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_message: message,
+          assistant_response: chatResp.reply,
+          conversation_id: conversationId,
+        }),
+      });
+      if (!interactRes.ok) throw new Error(`Interaction ingest failed: HTTP ${interactRes.status}`);
+      const interactResp = await interactRes.json();
+
+      const turnIndex = turnRecords.length;
+      turnRecords.push({ promptText: message, searchResp, interactResp, chatResp });
+      selectedTurnIndex = turnIndex;
+
+      appendMessage(
+        "assistant",
+        `Qwen (${chatResp.model_used} · ${chatResp.latency_ms} ms)`,
+        chatResp.reply,
+        turnIndex,
+        `Loaded ${searchResp.total_results} memories · Extracted ${interactResp.inserted_count} new`
+      );
+      chatHistory.push({ role: "user", content: message });
+      chatHistory.push({ role: "assistant", content: chatResp.reply });
+
+      await refreshMemoryCount();
+      setActiveTab("trace");
+      statusLine.textContent = `Turn #${turnIndex + 1} done · Loaded ${searchResp.total_results} memories, saved ${interactResp.inserted_count} new.`;
+    }
+
+    async function runNextScriptPrompt() {
+      const prompts = getScriptPrompts();
+      if (scriptCursor >= prompts.length) {
+        statusLine.textContent = "All script prompts completed. Click 'Reset & Run All' or 'Restart Script Index' to replay.";
+        return false;
+      }
+      const prompt = prompts[scriptCursor];
+      scriptCursor += 1;
+      updateScriptProgress();
+      await processUserMessage(prompt);
+      return true;
+    }
+
+    async function resetAndRunAllPrompts() {
+      const prompts = getScriptPrompts();
+      if (prompts.length === 0) return;
+      setBusy(true);
       try {
-        // 1. Retrieve relevant memories via Memory Layer API
-        const searchRes = await fetch("/v1/memories/search", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: message, top_k: topK, alpha, beta }),
-        });
-        if (!searchRes.ok) throw new Error(`Search failed: HTTP ${searchRes.status}`);
-        const searchResp = await searchRes.json();
-
-        // 2. Call Groq Qwen with retrieved memory_context
-        statusLine.textContent = `Step 2/3: Generating reply via Groq (${model})...`;
-        const chatRes = await fetch("/v1/demo/groq-chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_message: message,
-            memory_context: searchResp.memory_context,
-            history: chatHistory.slice(-8),
-            model,
-            groq_api_key: groqApiKey,
-          }),
-        });
-        if (!chatRes.ok) {
-          const errBody = await chatRes.json().catch(() => ({}));
-          throw new Error(errBody.detail || `Groq chat failed: HTTP ${chatRes.status}`);
+        await resetAllMemoryFromScratch();
+        for (let i = 0; i < prompts.length; i++) {
+          statusLine.textContent = `Running scripted prompt ${i + 1} of ${prompts.length}...`;
+          await runNextScriptPrompt();
         }
-        const chatResp = await chatRes.json();
+        statusLine.textContent = `Completed full ${prompts.length}-turn demo! Click any 'Inspect Turn' button to review each step.`;
+      } catch (err) {
+        appendMessage("assistant", "Error", err.message);
+        statusLine.textContent = `Stopped with error: ${err.message}`;
+      } finally {
+        setBusy(false);
+      }
+    }
 
-        appendMessage(
-          "assistant",
-          `Assistant (${chatResp.model_used} · ${chatResp.latency_ms} ms)`,
-          chatResp.reply
-        );
-        chatHistory.push({ role: "user", content: message });
-        chatHistory.push({ role: "assistant", content: chatResp.reply });
-
-        // 3. Extract and store new pending memories via /v1/interactions
-        statusLine.textContent = "Step 3/3: Extracting & storing memories...";
-        const interactRes = await fetch("/v1/interactions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_message: message,
-            assistant_response: chatResp.reply,
-            conversation_id: conversationId,
-          }),
-        });
-        if (!interactRes.ok) throw new Error(`Interaction ingest failed: HTTP ${interactRes.status}`);
-        const interactResp = await interactRes.json();
-
-        lastTrace = { searchResp, interactResp, chatResp };
-        setActiveTab("trace");
-        statusLine.textContent = `Done. Retrieved ${searchResp.total_results}, extracted ${interactResp.inserted_count} new memories.`;
+    async function handleStepNext() {
+      setBusy(true);
+      try {
+        await runNextScriptPrompt();
       } catch (err) {
         appendMessage("assistant", "Error", err.message);
         statusLine.textContent = `Error: ${err.message}`;
       } finally {
-        sendBtn.disabled = false;
+        setBusy(false);
+      }
+    }
+
+    resetAndRunBtn.addEventListener("click", resetAndRunAllPrompts);
+    quickResetRunBtn.addEventListener("click", resetAndRunAllPrompts);
+    stepNextBtn.addEventListener("click", handleStepNext);
+    quickStepBtn.addEventListener("click", handleStepNext);
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isRunning) return;
+      const message = userInput.value.trim();
+      if (!message) return;
+
+      setBusy(true);
+      userInput.value = "";
+      try {
+        await processUserMessage(message);
+      } catch (err) {
+        appendMessage("assistant", "Error", err.message);
+        statusLine.textContent = `Error: ${err.message}`;
+      } finally {
+        setBusy(false);
         userInput.focus();
       }
     });
+
+    updateScriptProgress();
+    refreshMemoryCount();
   </script>
 </body>
 </html>

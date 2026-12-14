@@ -27,6 +27,7 @@ class InteractionResponse(BaseModel):
 
     conversation_id: str
     extractor_used: str
+    fallback_reason: Optional[str] = None
     extracted_memories: list[CandidateMemory]
     inserted_count: int
     memory_ids: list[str]
@@ -200,6 +201,7 @@ class DemoGroqChatRequest(BaseModel):
         description="Optional session key when GROQ_API_KEY is not set in server .env.",
     )
     temperature: float = Field(default=0.4, ge=0.0, le=2.0)
+    max_completion_tokens: int = Field(default=220, ge=32, le=1000)
 
 
 class DemoGroqChatResponse(BaseModel):
@@ -211,3 +213,10 @@ class DemoGroqChatResponse(BaseModel):
     latency_ms: float
     used_memory_context: bool
     warning: Optional[str] = None
+
+
+class DemoResetResponse(BaseModel):
+    """Confirmation after wiping demo memory storage."""
+
+    status: str
+    remaining_memories: int

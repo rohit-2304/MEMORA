@@ -13,6 +13,7 @@ from app.schemas import (
     ConsolidationInspectionResponse,
     DemoGroqChatRequest,
     DemoGroqChatResponse,
+    DemoResetResponse,
     FeedbackRequest,
     FeedbackResponse,
     HealthResponse,
@@ -61,7 +62,7 @@ def ingest_interaction(
     engine: MemoryEngine = Depends(get_engine),
 ) -> InteractionResponse:
     """Extract structured memories from a conversation turn and persist them as pending."""
-    candidates, records, extractor_used, latency_ms = engine.ingest_interaction(
+    candidates, records, extractor_used, fallback_reason, latency_ms = engine.ingest_interaction(
         user_message=payload.user_message,
         assistant_response=payload.assistant_response,
         conversation_context=payload.conversation_context,
@@ -70,6 +71,7 @@ def ingest_interaction(
     return InteractionResponse(
         conversation_id=payload.conversation_id,
         extractor_used=extractor_used,
+        fallback_reason=fallback_reason,
         extracted_memories=candidates,
         inserted_count=len(records),
         memory_ids=[r.memory_id for r in records],
@@ -298,13 +300,13 @@ def demo_groq_chat(
         )
 
     system_prompt = (
-        "You are a helpful AI assistant connected to an external Memory Layer middleware.\n"
+        "You are a helpful AI assistant connected to the MEMORA external Memory Layer middleware.\n"
         "Use the retrieved memory context below when relevant to personalize and ground your answer, "
-        "without fabricating memories.\n\n"
+        "without fabricating memories. Keep your reply concise (2-4 sentences).\n\n"
         f"{payload.memory_context or 'No prior memories retrieved.'}"
     )
     messages = [{"role": "system", "content": system_prompt}]
-    for turn in payload.history[-8:]:
+    for turn in payload.history[-4:]:
         messages.append({"role": turn.role, "content": turn.content})
     messages.append({"role": "user", "content": payload.user_message})
 
@@ -313,11 +315,15 @@ def demo_groq_chat(
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
-    body = {
+    body: dict = {
         "model": model_name,
         "temperature": payload.temperature,
+        "max_completion_tokens": payload.max_completion_tokens,
         "messages": messages,
     }
+    if "qwen" in model_name.lower():
+        # Instruct mode prevents thinking-token bursts from hitting Groq's 1,000 OTPM free-tier limit
+        body["reasoning_effort"] = "none"
 
     try:
         with httpx.Client(timeout=30.0) as client:
@@ -325,10 +331,12 @@ def demo_groq_chat(
             resp.raise_for_status()
             data = resp.json()
     except httpx.HTTPStatusError as exc:
-        detail = exc.response.text[:300] if exc.response is not None else str(exc)
+        code = exc.response.status_code if exc.response is not None else 502
+        detail = exc.response.text[:350] if exc.response is not None else str(exc)
+        out_status = status.HTTP_429_TOO_MANY_REQUESTS if code == 429 else status.HTTP_502_BAD_GATEWAY
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Groq API error ({exc.response.status_code if exc.response else 'HTTP'}): {detail}",
+            status_code=out_status,
+            detail=f"Groq API error ({code}): {detail}",
         ) from exc
     except httpx.HTTPError as exc:
         raise HTTPException(
@@ -348,3 +356,14 @@ def demo_groq_chat(
         latency_ms=latency_ms,
         used_memory_context=bool(payload.memory_context),
     )
+
+
+@router.post(
+    "/v1/demo/reset",
+    response_model=DemoResetResponse,
+    tags=["Demo Chat"],
+)
+def reset_demo_memory(engine: MemoryEngine = Depends(get_engine)) -> DemoResetResponse:
+    """Clear all stored memories and hierarchy records so a demo can start from scratch."""
+    engine.reset_all()
+    return DemoResetResponse(status="reset", remaining_memories=0)
