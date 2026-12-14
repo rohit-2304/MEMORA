@@ -106,3 +106,10 @@ def test_end_to_end_pipeline_and_restart_persistence(isolated_settings):
         )
         assert post_restart_search.status_code == 200
         assert post_restart_search.json()["total_results"] >= 2
+
+        # Verify demo reset wipes memories & hierarchy cleanly for fresh reruns
+        reset_resp = client_restarted.post("/v1/demo/reset")
+        assert reset_resp.status_code == 200
+        assert reset_resp.json()["remaining_memories"] == 0
+        assert client_restarted.get("/v1/memories").json()["total"] == 0
+        assert client_restarted.get("/v1/hierarchy").json()["total_topics"] == 0
