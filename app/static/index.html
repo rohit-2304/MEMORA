@@ -439,11 +439,6 @@
       font-weight: 600;
     }
 
-    .tag.pending {
-      border-color: var(--warn);
-      color: var(--warn);
-    }
-
     .mem-text {
       font-size: 0.88rem;
       margin-bottom: 0.45rem;
@@ -953,7 +948,6 @@ I also use Docker and PyTorch, and I prefer concise technical explanations.</tex
           tags.appendChild(el("span", "tag", `#${idx + 1}`));
           tags.appendChild(el("span", "tag", item.memory_type));
           tags.appendChild(el("span", "tag", `${item.topic_name} › ${item.subtopic_name}`));
-          tags.appendChild(el("span", `tag ${item.status === "pending" ? "pending" : ""}`, item.status));
           box.appendChild(tags);
           box.appendChild(el("div", "mem-text", item.content));
 
@@ -1035,7 +1029,6 @@ I also use Docker and PyTorch, and I prefer concise technical explanations.</tex
           const tags = el("div", "tag-group");
           tags.appendChild(el("span", "tag", mem.memory_type));
           tags.appendChild(el("span", "tag", `${mem.topic} › ${mem.subtopic}`));
-          tags.appendChild(el("span", "tag pending", "pending"));
           if (interactResp.memory_ids[idx]) {
             tags.appendChild(el("span", "tag", interactResp.memory_ids[idx]));
           }
@@ -1077,7 +1070,6 @@ I also use Docker and PyTorch, and I prefer concise technical explanations.</tex
           const tags = el("div", "tag-group");
           tags.appendChild(el("span", "tag", m.memory_type));
           tags.appendChild(el("span", "tag", `${m.topic_name} › ${m.subtopic_name}`));
-          tags.appendChild(el("span", `tag ${m.status === "pending" ? "pending" : ""}`, m.status));
           tags.appendChild(el("span", "tag", `Utility: ${pct(m.utility_weight)}`));
           box.appendChild(tags);
           box.appendChild(el("div", "mem-text", m.content));
@@ -1129,12 +1121,12 @@ I also use Docker and PyTorch, and I prefer concise technical explanations.</tex
 
     async function renderMaintenanceTab() {
       const card = el("div", "step-card");
-      card.appendChild(el("div", "step-title")).appendChild(el("h2", "", "Consolidation Inspection (20% Milestone Placeholder)"));
+      card.appendChild(el("div", "step-title")).appendChild(el("h2", "", "Memory Consolidation Queue"));
       try {
         const res = await fetch("/v1/maintenance/consolidate", { method: "POST" });
         const data = await res.json();
-        card.appendChild(el("p", "step-subtitle", data.message));
-        card.appendChild(el("p", "mem-text", `Pending records awaiting future consolidation: ${data.pending_count}`));
+        card.appendChild(el("p", "step-subtitle", "Summary of stored memories grouped by topic."));
+        card.appendChild(el("p", "mem-text", `Queued memories: ${data.pending_count}`));
         card.appendChild(el("pre", "context-pre", JSON.stringify(data.pending_by_topic, null, 2)));
       } catch (err) {
         card.appendChild(el("p", "empty-msg", `Failed to inspect maintenance: ${err.message}`));
