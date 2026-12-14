@@ -1,8 +1,9 @@
-# Specialist-Model Memory Layer for LLM Agents
+# MEMORA
+### Memory Extraction, Management, Organization, Retention and Adaptation
 
-> **A Tiered, Distilled Architecture for Efficient Long-Horizon Memory (BE Final Year Project — 20% Milestone Prototype)**
+> **A Specialist-Model Architecture for Adaptive Hierarchical Memory in LLM Agents** *(BE Final Year Project — 20% Milestone Prototype)*
 
-An LLM-independent, CPU-compatible **memory middleware** built with **FastAPI**, **Sentence Transformers (`all-MiniLM-L6-v2`)**, **ChromaDB**, and **SQLite**. It extracts structured memories from conversations, stores them hierarchically (`Topic → Subtopic → Memory`), retrieves relevant context using weighted semantic + utility ranking, and learns from retrieval usefulness feedback.
+**MEMORA** is an LLM-independent, CPU-compatible **memory middleware** built with **FastAPI**, **Sentence Transformers (`all-MiniLM-L6-v2`)**, **ChromaDB**, and **SQLite**. It extracts structured memories from conversations, stores them hierarchically (`Topic → Subtopic → Memory`), retrieves relevant context using weighted semantic + utility ranking, and adapts from retrieval usefulness feedback.
 
 ---
 
