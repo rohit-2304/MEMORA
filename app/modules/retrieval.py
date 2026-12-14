@@ -61,7 +61,7 @@ class MemoryRetriever:
         used_fallback = False
         candidate_pairs: list[tuple[MemoryRecord, float]] = []
 
-        # Fetch a broader candidate pool so weighted re-ranking can reorder comparable matches
+        # Fetch a broader candidate pool (3x top_k) so utility re-ranking can reorder close semantic matches
         pool_k = max(top_k * 3, 15)
 
         if topic or subtopic or not use_topic_routing:

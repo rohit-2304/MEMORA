@@ -1,6 +1,5 @@
-"""Module 5 Extension: Consolidation Interface (Placeholder for Future Work)."""
+"""Module 5 Extension: Consolidation Placeholder for Future Milestones."""
 
-from abc import ABC, abstractmethod
 import logging
 
 from app.models.memory import MemoryStatus
@@ -10,40 +9,12 @@ from app.schemas import ConsolidationInspectionResponse
 logger = logging.getLogger(__name__)
 
 
-class ConsolidationInterface(ABC):
-    """Contract for future asynchronous memory maintenance operations."""
+class ConsolidationPlaceholderService:
+    """20% Milestone consolidation interface.
 
-    @abstractmethod
-    def inspect_pending(self) -> ConsolidationInspectionResponse:
-        """Report pending memories awaiting offline maintenance."""
-
-    @abstractmethod
-    def detect_duplicates(self) -> list[tuple[str, str]]:
-        """Future work: identify near-duplicate memories."""
-
-    @abstractmethod
-    def detect_conflicts(self) -> list[tuple[str, str]]:
-        """Future work: identify contradictory memories."""
-
-    @abstractmethod
-    def merge_memories(self, memory_ids: list[str]) -> str:
-        """Future work: merge redundant memories into a consolidated summary."""
-
-    @abstractmethod
-    def reorganize_hierarchy(self) -> None:
-        """Future work: refine Topic/Subtopic clusters."""
-
-    @abstractmethod
-    def normalize_or_decay_utilities(self, decay_factor: float = 0.99) -> int:
-        """Future work: apply temporal utility decay/normalization."""
-
-    @abstractmethod
-    def selective_forget(self, utility_threshold: float = 0.1) -> int:
-        """Future work: archive or prune low-utility obsolete memories."""
-
-
-class ConsolidationPlaceholderService(ConsolidationInterface):
-    """20% Milestone implementation: inspects pending records without performing consolidation."""
+    Only `inspect_pending()` is implemented so reviewers can inspect memories
+    awaiting maintenance; advanced consolidation algorithms remain future work.
+    """
 
     PLANNED_OPERATIONS = [
         "duplicate_detection",
@@ -58,6 +29,7 @@ class ConsolidationPlaceholderService(ConsolidationInterface):
         self.storage = storage
 
     def inspect_pending(self) -> ConsolidationInspectionResponse:
+        """Summarize memories currently in `pending` status grouped by topic."""
         pending_records = self.storage.list_memories(
             status=MemoryStatus.PENDING.value,
             include_embedding=False,
@@ -66,11 +38,7 @@ class ConsolidationPlaceholderService(ConsolidationInterface):
         for rec in pending_records:
             by_topic[rec.topic_name] = by_topic.get(rec.topic_name, 0) + 1
 
-        logger.info(
-            "Consolidation placeholder inspection: %d pending memories across %d topic(s).",
-            len(pending_records),
-            len(by_topic),
-        )
+        logger.info("Consolidation inspection: %d pending memories.", len(pending_records))
         return ConsolidationInspectionResponse(
             status="pending_inspection_only",
             implemented=False,
@@ -83,6 +51,8 @@ class ConsolidationPlaceholderService(ConsolidationInterface):
             pending_memory_ids=[rec.memory_id for rec in pending_records],
             planned_operations=list(self.PLANNED_OPERATIONS),
         )
+
+    # --- Future Milestone Hooks (explicitly unimplemented for 20% scope) ---
 
     def detect_duplicates(self) -> list[tuple[str, str]]:
         raise NotImplementedError("Duplicate detection is planned for a future milestone.")

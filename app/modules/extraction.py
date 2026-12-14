@@ -214,48 +214,50 @@ class SemanticLightweightExtractor(MemoryExtractor):
         # Also retain declarative multi-word statements containing concrete verbs
         return len(stripped.split()) >= 5 and not stripped.endswith("?")
 
-    @staticmethod
-    def _normalize_statement(sentence: str) -> str:
+    # First-person -> third-person verb map for clean memory normalization
+    _FIRST_PERSON_VERBS: dict[str, str] = {
+        "am": "is",
+        "'m": "is",
+        "was": "was",
+        "have": "has",
+        "'ve": "has",
+        "prefer": "prefers",
+        "like": "likes",
+        "love": "loves",
+        "dislike": "dislikes",
+        "hate": "dislikes",
+        "enjoy": "enjoys",
+        "use": "uses",
+        "know": "knows",
+        "want": "wants",
+        "need": "needs",
+        "plan": "plans",
+        "intend": "intends",
+        "aim": "aims",
+        "work": "works",
+        "study": "studies",
+        "live": "lives",
+        "decided": "decided",
+        "chose": "chose",
+        "built": "built",
+        "created": "created",
+        "attended": "attended",
+        "completed": "completed",
+    }
+
+    @classmethod
+    def _normalize_statement(cls, sentence: str) -> str:
+        """Convert leading first-person phrasing ('I ...', 'My ...') into third-person memory text."""
         s = sentence.strip()
-        # Convert first-person phrasing into clean third-person memory statements
-        replacements: list[tuple[str, str]] = [
-            (r"^I\s+am\b", "User is"),
-            (r"^I'm\b", "User is"),
-            (r"^I\s+was\b", "User was"),
-            (r"^I\s+have\b", "User has"),
-            (r"^I've\b", "User has"),
-            (r"^I\s+prefer\b", "User prefers"),
-            (r"^I\s+like\b", "User likes"),
-            (r"^I\s+love\b", "User loves"),
-            (r"^I\s+dislike\b", "User dislikes"),
-            (r"^I\s+hate\b", "User dislikes"),
-            (r"^I\s+enjoy\b", "User enjoys"),
-            (r"^I\s+also\s+use\b", "User also uses"),
-            (r"^I\s+also\s+know\b", "User also knows"),
-            (r"^I\s+also\s+prefer\b", "User also prefers"),
-            (r"^I\s+use\b", "User uses"),
-            (r"^I\s+know\b", "User knows"),
-            (r"^I\s+want\b", "User wants"),
-            (r"^I\s+need\b", "User needs"),
-            (r"^I\s+plan\b", "User plans"),
-            (r"^I\s+intend\b", "User intends"),
-            (r"^I\s+aim\b", "User aims"),
-            (r"^I\s+work\b", "User works"),
-            (r"^I\s+study\b", "User studies"),
-            (r"^I\s+live\b", "User lives"),
-            (r"^I\s+decided\b", "User decided"),
-            (r"^I\s+chose\b", "User chose"),
-            (r"^I\s+built\b", "User built"),
-            (r"^I\s+created\b", "User created"),
-            (r"^I\s+attended\b", "User attended"),
-            (r"^I\s+completed\b", "User completed"),
-            (r"^My\b", "User's"),
-        ]
-        for pattern, repl in replacements:
-            updated = re.sub(pattern, repl, s, count=1, flags=re.IGNORECASE)
-            if updated != s:
-                s = updated
-                break
+        # Handle 'I [also] <verb>' or "I'm" / "I've"
+        match = re.match(r"^I(?:\s+(also))?(?:\s+|(?='))([a-z']+)(.*)$", s, flags=re.IGNORECASE)
+        if match:
+            adverb = f"{match.group(1).lower()} " if match.group(1) else ""
+            verb = cls._FIRST_PERSON_VERBS.get(match.group(2).lower())
+            if verb:
+                s = f"User {adverb}{verb}{match.group(3)}"
+        elif re.match(r"^My\b", s, flags=re.IGNORECASE):
+            s = re.sub(r"^My\b", "User's", s, count=1, flags=re.IGNORECASE)
 
         s = re.sub(r"\bmy\b", "their", s, flags=re.IGNORECASE)
         if s and not s.endswith((".", "!")):

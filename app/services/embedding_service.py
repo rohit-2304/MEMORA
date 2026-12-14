@@ -27,22 +27,16 @@ class EmbeddingService:
         if self._model is None:
             logger.info("Loading embedding model '%s' on device '%s'", self.model_name, self.device)
             try:
+                # Try local HuggingFace cache first so CPU offline demos start immediately
                 self._model = SentenceTransformer(
                     self.model_name,
                     device=self.device,
                     local_files_only=True,
                 )
             except Exception as exc:
-                logger.info(
-                    "Local-only model load missed (%s); trying standard HuggingFace load.",
-                    exc,
-                )
+                logger.info("Local cache miss (%s); fetching via HuggingFace Hub.", exc)
                 self._model = SentenceTransformer(self.model_name, device=self.device)
         return self._model
-
-    def is_loaded(self) -> bool:
-        """Return True when the underlying model has been initialized."""
-        return self._model is not None
 
     def embed_text(self, text: str) -> list[float]:
         """Generate a single L2-normalized embedding vector."""

@@ -91,6 +91,8 @@ class MemoryInserter:
                 subtopic_name=subtopic_rec.subtopic_name,
                 utility_weight=float(chosen_utility),
                 confidence=float(cand.confidence),
+                # Mark every new record as `pending` so insertion stays fast and non-blocking,
+                # while keeping it immediately searchable by Module 4.
                 status=MemoryStatus.PENDING,
             )
             records.append(record)

@@ -96,89 +96,48 @@ class MemoryStorage:
         subtopic_name: str,
         increment_count: int = 1,
     ) -> tuple[TopicRecord, SubtopicRecord]:
-        """Get or create Topic and Subtopic records, updating memory counts atomically."""
+        """Get or create Topic and Subtopic nodes in SQLite and increment their memory counts."""
         now_iso = datetime.now(timezone.utc).isoformat()
         clean_topic = topic_name.strip() or "General"
         clean_subtopic = subtopic_name.strip() or "General Notes"
 
         topic_id = slugify_identifier(clean_topic)
         subtopic_id = f"{topic_id}__{slugify_identifier(clean_subtopic)}"
+        inc = max(0, increment_count)
 
         with self._conn:
-            topic_row = self._conn.execute(
-                "SELECT * FROM topics WHERE topic_id = ?",
-                (topic_id,),
-            ).fetchone()
-
-            if topic_row is None:
-                self._conn.execute(
-                    """
-                    INSERT INTO topics (topic_id, topic_name, utility_weight, memory_count, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        topic_id,
-                        clean_topic,
-                        self.initial_utility_weight,
-                        max(0, increment_count),
-                        now_iso,
-                        now_iso,
-                    ),
-                )
-            elif increment_count:
-                self._conn.execute(
-                    """
-                    UPDATE topics
-                    SET memory_count = memory_count + ?, updated_at = ?
-                    WHERE topic_id = ?
-                    """,
-                    (increment_count, now_iso, topic_id),
-                )
-
-            subtopic_row = self._conn.execute(
-                "SELECT * FROM subtopics WHERE subtopic_id = ?",
-                (subtopic_id,),
-            ).fetchone()
-
-            if subtopic_row is None:
-                self._conn.execute(
-                    """
-                    INSERT INTO subtopics (
-                        subtopic_id, parent_topic_id, subtopic_name, utility_weight,
-                        memory_count, created_at, updated_at
+            # Upsert Topic row first (Subtopic has a foreign key to Topic)
+            if self._conn.execute("SELECT 1 FROM topics WHERE topic_id = ?", (topic_id,)).fetchone():
+                if inc:
+                    self._conn.execute(
+                        "UPDATE topics SET memory_count = memory_count + ?, updated_at = ? WHERE topic_id = ?",
+                        (inc, now_iso, topic_id),
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        subtopic_id,
-                        topic_id,
-                        clean_subtopic,
-                        self.initial_utility_weight,
-                        max(0, increment_count),
-                        now_iso,
-                        now_iso,
-                    ),
-                )
-            elif increment_count:
+            else:
                 self._conn.execute(
-                    """
-                    UPDATE subtopics
-                    SET memory_count = memory_count + ?, updated_at = ?
-                    WHERE subtopic_id = ?
-                    """,
-                    (increment_count, now_iso, subtopic_id),
+                    "INSERT INTO topics (topic_id, topic_name, utility_weight, memory_count, created_at, updated_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (topic_id, clean_topic, self.initial_utility_weight, inc, now_iso, now_iso),
                 )
 
-            final_topic = self._conn.execute(
-                "SELECT * FROM topics WHERE topic_id = ?",
-                (topic_id,),
-            ).fetchone()
-            final_subtopic = self._conn.execute(
-                "SELECT * FROM subtopics WHERE subtopic_id = ?",
-                (subtopic_id,),
-            ).fetchone()
+            # Upsert Subtopic row linked to parent Topic
+            if self._conn.execute("SELECT 1 FROM subtopics WHERE subtopic_id = ?", (subtopic_id,)).fetchone():
+                if inc:
+                    self._conn.execute(
+                        "UPDATE subtopics SET memory_count = memory_count + ?, updated_at = ? WHERE subtopic_id = ?",
+                        (inc, now_iso, subtopic_id),
+                    )
+            else:
+                self._conn.execute(
+                    "INSERT INTO subtopics (subtopic_id, parent_topic_id, subtopic_name, utility_weight, "
+                    "memory_count, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (subtopic_id, topic_id, clean_subtopic, self.initial_utility_weight, inc, now_iso, now_iso),
+                )
 
-        return self._row_to_topic(final_topic), self._row_to_subtopic(final_subtopic)
+        topic = self.get_topic(topic_id)
+        subtopic = self.get_subtopic(subtopic_id)
+        assert topic is not None and subtopic is not None
+        return topic, subtopic
 
     def upsert_memories(self, records: list[MemoryRecord]) -> None:
         """Persist a batch of MemoryRecords (embeddings + Chroma metadata)."""
@@ -322,26 +281,23 @@ class MemoryStorage:
         ).fetchone()
         return self._row_to_subtopic(row) if row else None
 
-    def update_topic_utility(self, topic_id: str, new_weight: float) -> Optional[TopicRecord]:
-        """Persist updated utility_weight for a Topic."""
+    def _update_node_utility(self, table: str, id_col: str, node_id: str, new_weight: float) -> None:
         now_iso = datetime.now(timezone.utc).isoformat()
         bounded = round(float(np.clip(new_weight, 0.0, 1.0)), 6)
         with self._conn:
             self._conn.execute(
-                "UPDATE topics SET utility_weight = ?, updated_at = ? WHERE topic_id = ?",
-                (bounded, now_iso, topic_id),
+                f"UPDATE {table} SET utility_weight = ?, updated_at = ? WHERE {id_col} = ?",
+                (bounded, now_iso, node_id),
             )
+
+    def update_topic_utility(self, topic_id: str, new_weight: float) -> Optional[TopicRecord]:
+        """Persist updated utility_weight for a Topic."""
+        self._update_node_utility("topics", "topic_id", topic_id, new_weight)
         return self.get_topic(topic_id)
 
     def update_subtopic_utility(self, subtopic_id: str, new_weight: float) -> Optional[SubtopicRecord]:
         """Persist updated utility_weight for a Subtopic."""
-        now_iso = datetime.now(timezone.utc).isoformat()
-        bounded = round(float(np.clip(new_weight, 0.0, 1.0)), 6)
-        with self._conn:
-            self._conn.execute(
-                "UPDATE subtopics SET utility_weight = ?, updated_at = ? WHERE subtopic_id = ?",
-                (bounded, now_iso, subtopic_id),
-            )
+        self._update_node_utility("subtopics", "subtopic_id", subtopic_id, new_weight)
         return self.get_subtopic(subtopic_id)
 
     def list_topics(self) -> list[TopicRecord]:
